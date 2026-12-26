@@ -409,7 +409,7 @@ Scalar values use the same four types in every adapter.
 |---|---|
 | `null_view` | No components |
 | `boolean_view` | A logical `value` |
-| `number_view` | A `value` of type `number`, using `number(integral_storage=.true., i=...)` for int64 or `number(r=...)` for real64 |
+| `number_view` | A `value` of type `number`, using `number(integral_storage=.true., i=...)` for int64 or `number(r=...)` for finite real64 |
 | `string_view` | A `value` pointer to the exact UTF-8 bytes, including trailing spaces |
 
 A scalar can be validated directly. For example, with `string_view`
@@ -436,11 +436,14 @@ For containers, use the following adapter contract.
    or is destroyed. A homogeneous vector can reuse one `number_view`.
    A mixed container can keep one slot per possible child type.
 3. Keep borrowed input storage alive and unchanged throughout validation.
-   The evaluator calls `check(this, errmsg)` once on the root. Override it
-   if your representation can contain unsupported data, checking all
-   descendants and returning an allocated error string on failure.
-   The default check verifies the root category and requires an associated
-   string pointer for a string root.
+   The evaluator calls `check(this, errmsg)` once on the root before
+   evaluating any schema rules. The default check verifies the root
+   category, requires an associated string pointer for a string root
+   and rejects NaN and either infinity for a numeric root.
+   If your container can hold nonfinite numbers or other unsupported
+   values, override `check` to inspect all descendants, including those
+   the schema leaves unconstrained. Return an allocated error string on
+   failure. The evaluator reports `runtime/instance` even for a `true` schema.
 4. Object adapters can override `mapped` for indexed member lookup. The
    default implementation scans an independent iterator.
 

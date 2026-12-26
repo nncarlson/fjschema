@@ -2,12 +2,10 @@
 
 ## Correctness
 
-- [ ] Handle nonfinite numbers consistently across input representations.
-  A quiet NaN supplied through `json_real` or `number_view` passes
-  `{"const":1.5}`. Check for representation errors before evaluating
-  alternatives. Use the Parameter List adapter's `runtime/instance`
-  diagnostic as a reference. Test scalars and nested values, including
-  unconstrained members.
+- [x] Reject nonfinite numeric views before evaluating schema rules.
+  The JSON reader enforces finiteness during parsing. The default check
+  covers scalar roots. The [vector example](test/fjschema_vector_adapter.F90)
+  and Parameter List adapter illustrate the container check.
 
 - [ ] Resolve ownership on assignment of an opaque `json_value`. Intrinsic
   assignment of a DOM array or object copies the pointers to its elements,

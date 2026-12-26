@@ -1,5 +1,4 @@
-! In this example the entire DOM is a rank-one Fortran integer array.
-! It represents a single JSON array whose children are all integers.
+! This adapter presents a rank-one real64 array as a JSON array of numbers.
 ! For example, the vector [10, 20, 30] has three children at JSON
 ! Pointer locations /0, /1 and /2. There are no nested containers.
 !
@@ -8,20 +7,22 @@
 ! to present successive elements to the evaluator.
 module fjschema_vector_adapter
 
-  use iso_fortran_env, only: int64
+  use iso_fortran_env, only: real64
+  use ieee_arithmetic, only: ieee_is_finite
   use fjschema_instance
   implicit none
   private
   public :: vector_instance
 
   type, extends(array_view) :: vector_view
-    integer, pointer :: data(:) => null()
+    real(real64), pointer :: data(:) => null()
   contains
+    procedure :: check
     procedure :: begin
   end type
 
   type, extends(child_iterator) :: vector_iterator
-    integer, pointer :: data(:)
+    real(real64), pointer :: data(:)
     integer :: position = 1
     type(number_view) :: current
   contains
@@ -34,11 +35,26 @@ module fjschema_vector_adapter
 contains
 
   function vector_instance(data) result(view)
-    integer, target, intent(in) :: data(:)
+    real(real64), target, intent(in) :: data(:)
     type(vector_view) :: view
 
     view%data => data
   end function
+
+  ! Check every element, including those the schema leaves unconstrained.
+  subroutine check(this, errmsg)
+    class(vector_view), intent(in) :: this
+    character(:), allocatable, intent(out) :: errmsg
+    character(32) :: position
+    integer :: i
+
+    do i=1,size(this%data)
+      if (ieee_is_finite(this%data(i))) cycle
+      write(position,'(i0)') i-1
+      errmsg = 'Nonfinite numeric value at #/'//trim(position)
+      return
+    end do
+  end subroutine
 
   subroutine begin(this, it)
     class(vector_view), intent(in) :: this
@@ -72,7 +88,7 @@ contains
     class(vector_iterator), target, intent(inout) :: this
     class(instance_view), pointer :: view
 
-    this%current%value = number(integral_storage=.true., i=int(this%data(this%position),int64))
+    this%current%value = number(r=this%data(this%position))
     view => this%current
   end function
 
@@ -80,6 +96,8 @@ end module fjschema_vector_adapter
 
 
 program test_vector_adapter
+  use iso_fortran_env, only: int64, real64
+  use ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf, ieee_negative_inf
   use fjschema
   use fjschema_vector_adapter
   use fjschema_instance, only: string_view, null_view, boolean_view, number_view, number
@@ -90,7 +108,7 @@ program test_vector_adapter
   type(validation_result) :: result
   type(string_view) :: text
   character(2), target :: label = 'a '
-  integer, target :: data(3) = [1,2,3]
+  real(real64), target :: data(3) = [1,2,3]
 
   call registry%register('vector.json', &
       '{"allOf":[{"items":{"minimum":0}},{"const":[1,2,3]}]}', error)
@@ -126,6 +144,8 @@ program test_vector_adapter
   if (.not.result%valid()) error stop 14
   call schema%validate(number_view(value=number(r=2.0d0)),result)
   if (.not.result%valid()) error stop 15
+  call schema%validate(number_view(value=number(integral_storage=.true., i=2_int64)),result)
+  if (.not.result%valid()) error stop 'Integer rejected'
   call schema%validate(text,result)
   if (.not.result%failed()) error stop 16
   text%value => label
@@ -134,4 +154,39 @@ program test_vector_adapter
   label = 'ab'
   call schema%validate(text,result)
   if (result%valid() .or. result%failed()) error stop 18
+
+  call check_nonfinite('true')
+  call check_nonfinite('{"const":1.5}')
+  call check_nonfinite('{"not":{"type":"number"}}')
+  call check_nonfinite('{"anyOf":[true,{"minimum":0}]}')
+
+contains
+
+  subroutine check_nonfinite(rule)
+    character(*), intent(in) :: rule
+    type(schema_registry) :: rules
+    real(real64) :: bad(3)
+    integer :: i
+
+    call rules%register('rule',rule,error)
+    if (allocated(error)) error stop error
+    call schema%from_registry(rules,'rule',error)
+    if (allocated(error)) error stop error
+
+    bad = [ieee_value(0.0_real64,ieee_quiet_nan), ieee_value(0.0_real64,ieee_positive_inf), &
+           ieee_value(0.0_real64,ieee_negative_inf)]
+    do i=1,size(bad)
+      call schema%validate(number_view(value=number(r=bad(i))),result)
+      call expect_instance_error()
+      data(2) = bad(i)
+      call schema%validate(vector_instance(data),result)
+      call expect_instance_error()
+      if (index(result%message(),'#/1') == 0) error stop 'Missing vector index'
+    end do
+  end subroutine
+
+  subroutine expect_instance_error()
+    if (result%valid() .or. .not.result%failed()) error stop 'Expected a runtime failure'
+    if (index(result%message(),'runtime/instance ') /= 1) error stop result%message()
+  end subroutine
 end program

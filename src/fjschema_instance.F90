@@ -3,6 +3,7 @@
 module fjschema_instance
 
   use iso_fortran_env, only: int64, real64
+  use ieee_arithmetic, only: ieee_is_finite
   implicit none
   private
 
@@ -100,8 +101,8 @@ module fjschema_instance
 
 contains
 
-  ! Optional representation check before any rule or alternative is tried.
-  ! The default assumes the adapter presents a valid JSON instance.
+  ! Called once on the root before any rule or alternative is tried.
+  ! Container adapters must guarantee representable children or override check.
   subroutine check(this, errmsg)
     class(instance_view), intent(in) :: this
     character(:), allocatable, intent(out) :: errmsg
@@ -110,6 +111,9 @@ contains
     class is (null_view)
     class is (boolean_view)
     class is (number_view)
+      if (.not.this%value%integral_storage) then
+        if (.not.ieee_is_finite(this%value%r)) errmsg = 'Nonfinite numeric value'
+      end if
     class is (string_view)
       if (.not.associated(this%value)) errmsg = 'Missing string storage'
     class is (array_view)
