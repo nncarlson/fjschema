@@ -285,10 +285,10 @@ that turns a JSON DOM into an instance view.
 ### Data flow
 
 ```text
- Schema JSON                       Input DOM        Petaca sublist
+ Schema JSON                       Input DOM        Parameter List sublist
       │                                │                  │
       ▼                                ▼                  ▼
- class(json_value)                 root%get()     petaca_instance()
+ class(json_value)                 root%get()     parameter_list_instance()
       │                                │                  │
       │ compile()                      └────────┬─────────┘
       ▼                                         ▼
@@ -360,15 +360,15 @@ instance_view (abstract)                    check()
 └── container_view (abstract)               begin() deferred
     ├── object_view (abstract)              mapped()
     │   ├── dom_object
-    │   └── list_view                       Petaca
+    │   └── list_view                       Parameter List
     └── array_view (abstract)
         ├── dom_array
-        ├── parameter_array                 Petaca
+        ├── parameter_array                 Parameter List
         └── vector_view                     example
 
 child_iterator (abstract)                   at_end(), next(), name(), value()
 ├── dom_iterator
-├── petaca_iterator
+├── parameter_iterator
 └── vector_iterator                         example
 ```
 
@@ -385,7 +385,7 @@ technique to capture `const` and `enum` values. The resulting owned
 operands keep private integer tags in their flat entry arrays.
 
 The [DOM adapter](src/fjschema_json_instance.F90) uses the native object and array
-iterators. The [Petaca adapter](adapters/petaca_schema_adapter.f90) uses
+iterators. The [Parameter List adapter](adapters/parameter_list_schema_adapter.F90) uses
 a list iterator or a position in a borrowed array. It exposes a matrix
 column as a vector and a vector element as a scalar. For example, JSON
 Pointer `/a/1/2` selects the Fortran element `a(3,2)`.

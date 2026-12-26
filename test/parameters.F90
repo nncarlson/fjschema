@@ -4,7 +4,7 @@ program parameter_test
   use iso_fortran_env, only: int32, int64, real32, real64
   use ieee_arithmetic, only: ieee_value, ieee_quiet_nan
   use fjschema
-  use petaca_schema_adapter, only: petaca_instance
+  use parameter_list_schema_adapter, only: parameter_list_instance
   use fjschema_json, only: json_from_string
   use parameter_list_type, only: parameter_list
   use parameter_list_json, only: parameters_from_json_string
@@ -91,23 +91,23 @@ program parameter_test
   call values%set('labels', [character(3) :: 'a', 'abc'])
   call compile('{"properties":{"large":{"const":9007199254740993},"short":{"const":[1,2]},'// &
       '"single":{"const":[1.5,2]},"labels":{"items":{"minLength":3},"const":["a  ","abc"]}}}')
-  call schema%validate(petaca_instance(values), result)
+  call schema%validate(parameter_list_instance(values), result)
   if (.not.result%valid()) error stop 1
 
   call values%set('table', reshape([character(2) :: 'a1', 'a2', 'b1', 'b2'], [2,2]))
   call compile('{"properties":{"table":{"const":[["a1","a2"],["b1","b2"]]}}}')
-  call schema%validate(petaca_instance(values), result)
+  call schema%validate(parameter_list_instance(values), result)
   if (.not.result%valid()) error stop 17
 
   call compile('{"anyOf":[true,{"not":false}]}')
   call values%set('bad', reshape([0.0_real64, ieee_value(0.0_real64, ieee_quiet_nan)], [1,2]))
-  call schema%validate(petaca_instance(values), result)
+  call schema%validate(parameter_list_instance(values), result)
   if (result%valid()) error stop 18
   if (.not.result%failed() .or. index(result%message(),'#/bad/1/0') == 0) error stop 19
   call values%set('bad', reshape([0.0_real64], [1,1]))
   axis => values%sublist('sub')
   call axis%set('z/~', (1.0, 1.0))
-  call schema%validate(petaca_instance(values), result)
+  call schema%validate(parameter_list_instance(values), result)
   if (result%valid()) error stop 20
   if (.not.result%failed() .or. index(result%message(),'#/sub/z~1~0') == 0) error stop 21
 
@@ -122,16 +122,16 @@ program parameter_test
       '"y-axis":{"coarse-grid":[0,1],"intervals":[4]}}}', input, stat, msg)
   if (stat /= 0) error stop 3
   mesh => input%sublist('mesh')
-  call schema%validate(petaca_instance(mesh), result)
+  call schema%validate(parameter_list_instance(mesh), result)
   if (.not.result%valid()) error stop 4
   if (mesh%count() /= 2 .or. mesh%is_parameter('element-type')) error stop 5
   axis => mesh%sublist('y-axis')
   call axis%set('intervals', [0])
-  call schema%validate(petaca_instance(mesh), result)
+  call schema%validate(parameter_list_instance(mesh), result)
   if (result%valid()) error stop 6
   if (index(result%message(),'instance#/y-axis/intervals/0') == 0) error stop 7
   call axis%set('intervals', [2])
-  call schema%validate(petaca_instance(mesh), result)
+  call schema%validate(parameter_list_instance(mesh), result)
   if (.not.result%valid() .or. len(result%message()) /= 0) error stop 8
 
 contains
@@ -160,7 +160,7 @@ contains
     call parameters_from_json_string(text, list, stat, msg)
     if (stat /= 0) error stop 12
     call schema%validate(doc, expected)
-    call schema%validate(petaca_instance(list), result)
+    call schema%validate(parameter_list_instance(list), result)
     if ((expected%valid() .neqv. valid) .or. (result%valid() .neqv. valid)) then
       print *, text, expected%valid(), result%valid()
       print *, result%message()

@@ -3,7 +3,7 @@
 ! publish a partially compiled schema or damage an existing registry.
 submodule (fjschema) compile_impl
 
-  use fjschema_json, only: json_from_string, json_string
+  use fjschema_json, only: json_value, json_from_file, json_from_string, json_string
   use fjschema_uri, only: resolve_uri, file_uri, local_file, decode_fragment
   implicit none
 

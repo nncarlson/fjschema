@@ -1,6 +1,15 @@
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.21)
 project(fJSchema LANGUAGES Fortran C)
-add_library(fjschema vendor/fyajl_parser_type.F90 src/fjschema_json.F90 src/schema_file.c src/fjschema_uri.F90
+
+include(CTest)
+option(FJSCHEMA_TEST_PARAMETER_LIST "Test the adapter with an installed Parameter List" OFF)
+if(BUILD_TESTING AND FJSCHEMA_TEST_PARAMETER_LIST)
+  # The installed package supplies the same fYAJL target to both readers.
+  find_package(ParameterList CONFIG REQUIRED)
+endif()
+include(cmake/FetchFYAJL.cmake)
+
+add_library(fjschema src/fjschema_json.F90 src/schema_file.c src/fjschema_uri.F90
   src/fjschema_paths.F90 src/fjschema_instance.F90 src/fjschema_json_instance.F90 src/fjschema_operands.F90 src/fjschema.F90
   src/fjschema-compile_impl.F90 src/fjschema-compile_node_impl.F90 src/fjschema-validate_view_impl.F90)
 
@@ -17,22 +26,11 @@ elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "LLVMFlang")
   endif()
 endif()
 
-set(PETACA_SOURCE_DIR "" CACHE PATH "Optional Petaca checkout for parameter_list validation")
-if(PETACA_SOURCE_DIR)
-  # Use only the parameter list type. Petaca also ships copies of json and fYAJL.
-  add_library(petaca_schema_adapter adapters/petaca_schema_adapter.f90
-    ${PETACA_SOURCE_DIR}/src/parameter_list_type.F90)
-  target_link_libraries(petaca_schema_adapter PUBLIC fjschema)
-  target_compile_definitions(petaca_schema_adapter PRIVATE
-    $<$<COMPILE_LANG_AND_ID:Fortran,GNU>:GNU_PR93762;GNU_PR114827>
-    $<$<COMPILE_LANG_AND_ID:Fortran,NAG>:NAG_BUG20231204;NAG_BUG20231206>
-    $<$<COMPILE_LANG_AND_ID:Fortran,Intel,IntelLLVM>:INTEL_BUG20231205>)
-endif()
+target_link_libraries(fjschema PUBLIC fYAJL::fyajl)
 target_include_directories(fjschema PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
 add_executable(fjschema_cli app/fjschema.F90)
 set_target_properties(fjschema_cli PROPERTIES OUTPUT_NAME fjschema)
 target_link_libraries(fjschema_cli PRIVATE fjschema)
-include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME validation COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/check.py $<TARGET_FILE:fjschema_cli>)
@@ -52,11 +50,8 @@ if(BUILD_TESTING)
   add_test(NAME registry COMMAND registry_test)
 endif()
 
-if(BUILD_TESTING AND PETACA_SOURCE_DIR)
-  add_executable(parameter_test test/parameters.f90
-    ${PETACA_SOURCE_DIR}/src/parameter_list_json.F90
-    ${PETACA_SOURCE_DIR}/src/f90_assert.F90)
-  target_include_directories(parameter_test PRIVATE ${PETACA_SOURCE_DIR}/include)
-  target_link_libraries(parameter_test PRIVATE petaca_schema_adapter)
+if(BUILD_TESTING AND FJSCHEMA_TEST_PARAMETER_LIST)
+  add_executable(parameter_test test/parameters.F90 adapters/parameter_list_schema_adapter.F90)
+  target_link_libraries(parameter_test PRIVATE fjschema ParameterList::parameter_list)
   add_test(NAME parameters COMMAND parameter_test ${CMAKE_CURRENT_SOURCE_DIR}/sample-schemas/mesh_2d.schema.json)
 endif()

@@ -1,5 +1,5 @@
 ! Optional adapter for validating a component's parameter list in place.
-module petaca_schema_adapter
+module parameter_list_schema_adapter
 
   use iso_fortran_env, only: int32, int64, real32, real64
   use ieee_arithmetic, only: ieee_is_finite
@@ -9,7 +9,7 @@ module petaca_schema_adapter
   implicit none
   private
 
-  public :: petaca_instance
+  public :: parameter_list_instance
 
   integer, parameter :: list_object=1, vector=2, matrix=3
 
@@ -31,7 +31,7 @@ module petaca_schema_adapter
 
   ! The iterator's position is independent of the child views it lends.
   ! The next child can have a different type without requiring allocation.
-  type, extends(child_iterator) :: petaca_iterator
+  type, extends(child_iterator) :: parameter_iterator
     integer :: source
     type(parameter_list_iterator) :: list
     type(parameter_array) :: data
@@ -54,9 +54,9 @@ contains
     class(list_view), intent(in) :: this
     class(child_iterator), allocatable, intent(out) :: it
 
-    allocate(petaca_iterator :: it)
+    allocate(parameter_iterator :: it)
     select type (it)
-    type is (petaca_iterator)
+    type is (parameter_iterator)
       it%source = list_object
       it%list = this%first
     end select
@@ -67,9 +67,9 @@ contains
     class(parameter_array), intent(in) :: this
     class(child_iterator), allocatable, intent(out) :: it
 
-    allocate(petaca_iterator :: it)
+    allocate(parameter_iterator :: it)
     select type (it)
-    type is (petaca_iterator)
+    type is (parameter_iterator)
       it%source = merge(matrix, vector, associated(this%columns))
       it%data = this
     end select
@@ -87,7 +87,7 @@ contains
 
 
   logical function at_end(this)
-    class(petaca_iterator), intent(in) :: this
+    class(parameter_iterator), intent(in) :: this
 
     select case (this%source)
     case (list_object)
@@ -103,7 +103,7 @@ contains
 
 
   subroutine next(this)
-    class(petaca_iterator), intent(inout) :: this
+    class(parameter_iterator), intent(inout) :: this
 
     select case (this%source)
     case (list_object)
@@ -115,7 +115,7 @@ contains
 
 
   function name(this) result(key)
-    class(petaca_iterator), intent(in) :: this
+    class(parameter_iterator), intent(in) :: this
     character(:), allocatable :: key
 
     key = this%list%name()
@@ -123,7 +123,7 @@ contains
 
 
   function child_value(this) result(view)
-    class(petaca_iterator), target, intent(inout) :: this
+    class(parameter_iterator), target, intent(inout) :: this
     class(instance_view), pointer :: view
 
     type(parameter_list), pointer :: sublist
@@ -136,7 +136,7 @@ contains
     case (list_object)
       if (this%list%is_sublist()) then
         sublist => this%list%sublist()
-        this%object = petaca_instance(sublist)
+        this%object = parameter_list_instance(sublist)
         view => this%object
       else if (this%list%is_scalar()) then
         scalar => this%list%scalar()
@@ -153,7 +153,7 @@ contains
         view => this%array
       end if
     case (matrix)
-      ! Petaca stores successive inner JSON arrays in successive columns.
+      ! Parameter List stores successive inner JSON arrays in successive columns.
       select type (a => this%data%columns)
       type is (character(*))
         this%array%values => a(:,this%position)
@@ -182,7 +182,7 @@ contains
     class(instance_view), intent(in) :: value
     character(:), allocatable, intent(out) :: path
     class(instance_view), pointer :: child
-    type(petaca_iterator), target :: it
+    type(parameter_iterator), target :: it
     integer(int64) :: i
 
     select type (value)
@@ -259,16 +259,16 @@ contains
   end subroutine check_parameters
 
 
-  function petaca_instance(list) result(view)
+  function parameter_list_instance(list) result(view)
     class(parameter_list), intent(in) :: list
     type(list_view) :: view
 
     view%first = parameter_list_iterator(list)
-  end function petaca_instance
+  end function parameter_list_instance
 
 
   function scalar_view(this, value) result(view)
-    class(petaca_iterator), target, intent(inout) :: this
+    class(parameter_iterator), target, intent(inout) :: this
     class(*), target, intent(in) :: value
     class(instance_view), pointer :: view
 
@@ -296,4 +296,4 @@ contains
       this%string%value => value
     end select
   end function scalar_view
-end module petaca_schema_adapter
+end module parameter_list_schema_adapter

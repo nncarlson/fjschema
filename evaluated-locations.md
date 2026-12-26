@@ -168,5 +168,5 @@ schema, A's contributions remain in its own frame until B succeeds.
   with `minContains: 0`. Include boolean and schema-valued final checks.
 - Run the official Draft 2020-12 fixtures for both keywords, recording
   cases blocked by other unsupported vocabulary. Exercise the JSON DOM,
-  Petaca and custom views. Include an object view that changes iteration
+  Parameter List and custom views. Include an object view that changes iteration
   order between traversals.

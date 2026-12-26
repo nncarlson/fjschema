@@ -254,8 +254,8 @@ path check and Fortran OPEN are separate operations.
 
 ## Build and run
 
-CMake builds the Fortran library and a file validator. A C compiler and
-POSIX `realpath` and `stat` support are needed for the filesystem helper.
+CMake 3.21 or newer builds the Fortran library and a file validator.
+The filesystem helper requires a C compiler and POSIX `realpath` and `stat`.
 Tests require Python 3.
 Use `-DBUILD_TESTING=OFF` to build without Python.
 
@@ -272,6 +272,17 @@ Pass additional input filenames to reuse the same schema. The command stops
 at the first failure. Exit codes are 0 for success, 1 for an invalid instance
 and 2 for a read, compilation or runtime error. The DOM stream reader accepts comments
 and rejects duplicate keys.
+
+### Selecting fYAJL
+
+Set `FJSCHEMA_FYAJL_PROVIDER` to choose how CMake obtains fYAJL.
+An existing `fYAJL::fyajl` target takes precedence in all modes.
+
+- `AUTO` (default) looks for an installed fYAJL 2.x package and falls back
+  to fetching the pinned 2.1.1 release.
+- `SYSTEM` requires an installed package. Set `CMAKE_PREFIX_PATH` to its
+  installation prefix if necessary.
+- `FETCH` builds the pinned release from source.
 
 ## Library
 
@@ -400,27 +411,25 @@ For containers, use the following adapter contract.
    default implementation scans an independent iterator.
 
 **Migrating an adapter.** Replace integer tags and the scalar fields on
-`instance_view` with the types above. Callers using `schema%validate` on
-a JSON DOM or `petaca_instance(list)` need no changes. The former
-`json_instance` helper `json_view(value)` has been replaced internally
-by reusable view storage. Pass the DOM directly to `schema%validate`.
+`instance_view` with the types above. Pass a JSON DOM directly to
+`schema%validate`. For a parameter list, import `parameter_list_instance`
+from `parameter_list_schema_adapter` in place of the former `petaca_instance`.
 
-### Validating a Petaca component sublist
+### Validating a parameter list
 
-To build the optional `petaca_schema_adapter` library, point CMake at a
-Petaca source checkout. The core library is the same in both builds.
+The optional [adapter](adapters/parameter_list_schema_adapter.F90) is
+built only for the integration test. To enable it, point CMake at an
+installation of Parameter List and fYAJL built with the same Fortran compiler.
 
 ```sh
-cmake -S . -B build/parameters -DPETACA_SOURCE_DIR="$HOME/Codes/petaca/master"
+cmake -S . -B build/parameters -DFJSCHEMA_TEST_PARAMETER_LIST=ON \
+  -DCMAKE_PREFIX_PATH=/path/to/prefix
 cmake --build build/parameters
 ctest --test-dir build/parameters --output-on-failure
 ```
 
-This development configuration compiles Petaca's `parameter_list_type.F90`
-into the adapter library. Only the test executable needs Petaca's JSON reader.
-An application already building Petaca should arrange for a single copy
-of each Fortran module, including `parameter_list_type`, `json` and
-`fyajl_parser_type`, when integrating the libraries.
+The test links `ParameterList::parameter_list`. Both JSON readers use
+the `fYAJL::fyajl` target supplied by the Parameter List package.
 
 Compile a component schema once using any of the compilation interfaces.
 Pass the component's existing sublist directly to the same evaluator used
@@ -429,13 +438,13 @@ for a JSON DOM. For example, an initializer can begin with this check.
 ```fortran
 subroutine init(params, schema, result)
   use parameter_list_type, only: parameter_list
-  use petaca_schema_adapter, only: petaca_instance
+  use parameter_list_schema_adapter, only: parameter_list_instance
   use fjschema, only: compiled_schema, validation_result
   type(parameter_list), intent(inout) :: params
   type(compiled_schema), intent(in) :: schema
   type(validation_result), intent(out) :: result
 
-  call schema%validate(petaca_instance(params), result)
+  call schema%validate(parameter_list_instance(params), result)
   if (.not.result%valid()) return
 
   ! Extract parameters, supply defaults and check application-specific relationships.
@@ -447,7 +456,7 @@ The supplied list is the root of the instance. For example, the path
 inserts defaults nor retains pointers to parameters. If the caller changes
 the list, the next validation observes its current contents.
 
-| Petaca value | Interpretation |
+| Parameter List value | Interpretation |
 | --- | --- |
 | List or sublist | Object |
 | int32 or int64 | Integer |
@@ -456,7 +465,7 @@ the list, the next validation observes its current contents.
 | Vector | Array of scalars |
 | Matrix `a(m,n)` | Array of n arrays, each containing one column of m scalars |
 
-Petaca's reader enforces its JSON subset when it constructs the list.
+Parameter List's reader enforces its JSON subset when it constructs the list.
 Validation uses the stored values. Integer conversions already performed
 by the reader cannot be undone. Fixed-length character elements include
 all padding in equality and code-point counts. Put common element
@@ -468,7 +477,7 @@ unsupported types and nonfinite reals, including real array elements.
 These yield a `runtime/instance` diagnostic at the offending location.
 This check also applies to members the schema leaves unconstrained.
 
-See [the parameter tests](test/parameters.f90) for examples comparing the
+See [the parameter tests](test/parameters.F90) for examples comparing the
 two readers and revalidating a modified mesh sublist.
 
 ## Truchas integration tests
@@ -514,8 +523,6 @@ between breakpoint and interval counts.
 
 ## Source snapshots
 
-- vendor/fyajl_parser_type.F90 comes from nncarlson/fyajl v2.1
-  (4cf1cd6cad12cb80022a989483ac2f9f96158797). See vendor/LICENSE.fyajl.
 - The internal JSON reader in `src/fjschema_json.F90` originated in fjson
   at 50f10e8c69a4cd727bb6796f25821e0b049576a0.
 - test/official contains the boolean, type, numeric bound, multipleOf, string length, equality,
