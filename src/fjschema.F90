@@ -1,15 +1,16 @@
 ! Public schema types and their shared, private graph representation.
 ! The compiler builds the graph. The evaluator reads it without retaining
 ! any instance data or changing the compiled rules.
-module json_schema
+module fjschema
 
-  use json, only: json_value
-  use schema_instance, only: instance_view, number
-  use schema_paths, only: member_name
-  use schema_operands, only: integer_factors, operand
+  use fjschema_json, only: json_value, json_from_file
+  use fjschema_instance, only: instance_view, number
+  use fjschema_paths, only: member_name
+  use fjschema_operands, only: integer_factors, operand
   implicit none
   private
 
+  public :: json_value, json_from_file
   public :: schema_registry, compiled_schema, validation_result
 
   character(7), parameter :: names(*) = [character(7) :: 'array','boolean','integer','null','number','object','string']
@@ -332,7 +333,7 @@ contains
 
 
   subroutine validate_json(this, value, result)
-    use json_instance, only: dom_views
+    use fjschema_json_instance, only: dom_views
     class(compiled_schema), intent(in) :: this
     class(json_value), target, intent(in) :: value
     type(validation_result), intent(out) :: result
@@ -347,4 +348,4 @@ contains
     end if
   end subroutine validate_json
 
-end module json_schema
+end module fjschema

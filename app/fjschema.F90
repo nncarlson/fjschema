@@ -1,8 +1,7 @@
-program validate
+program fjschema_cli
   use iso_fortran_env, only: error_unit
-  use json_schema
-  use json, only: json_value, json_from_file
-  use schema_uri, only: file_uri
+  use fjschema
+  use fjschema_uri, only: file_uri
   implicit none
   type(compiled_schema) :: schema
   type(schema_registry) :: registry
@@ -72,7 +71,7 @@ program validate
   end do
 contains
   subroutine usage()
-    write(error_unit,'(a)') 'Usage: validate [--register URI FILE ... | --schema-dir DIR] SCHEMA INPUT [INPUT ...]'
+    write(error_unit,'(a)') 'Usage: fjschema [--register URI FILE ... | --schema-dir DIR] SCHEMA INPUT [INPUT ...]'
     stop 2
   end subroutine
 

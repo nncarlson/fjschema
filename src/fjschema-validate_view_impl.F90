@@ -1,10 +1,10 @@
-submodule (json_schema) validate_view_impl
+submodule (fjschema) validate_view_impl
 
   use iso_fortran_env, only: int8, int64, logical_kinds
   use ieee_arithmetic, only: ieee_is_finite
-  use schema_instance, only: child_iterator, null_view, boolean_view, number_view, string_view, array_view, object_view
-  use schema_paths, only: token, index_token, lookup
-  use schema_operands, only: compare, divisible, equal, contains_value, find_duplicate
+  use fjschema_instance, only: child_iterator, null_view, boolean_view, number_view, string_view, array_view, object_view
+  use fjschema_paths, only: token, index_token, lookup
+  use fjschema_operands, only: compare, divisible, equal, contains_value, find_duplicate
   implicit none
 
   ! Each active array has one flag per graph node. Our compilers use

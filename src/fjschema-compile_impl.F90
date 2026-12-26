@@ -1,10 +1,10 @@
 ! Compilation entry points, resource management and reference linking.
 ! All five entry points use a temporary graph so that a failure cannot
 ! publish a partially compiled schema or damage an existing registry.
-submodule (json_schema) compile_impl
+submodule (fjschema) compile_impl
 
-  use json, only: json_value, json_from_file, json_from_string, json_string
-  use schema_uri, only: resolve_uri, file_uri, local_file, decode_fragment
+  use fjschema_json, only: json_from_string, json_string
+  use fjschema_uri, only: resolve_uri, file_uri, local_file, decode_fragment
   implicit none
 
   character(*), parameter :: dialect = 'https://json-schema.org/draft/2020-12/schema'

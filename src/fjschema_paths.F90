@@ -1,5 +1,5 @@
 ! Member names and JSON Pointer paths shared by compilation and evaluation.
-module schema_paths
+module fjschema_paths
 
   use iso_fortran_env, only: int64
   implicit none
@@ -60,4 +60,4 @@ contains
     end do
   end function
 
-end module schema_paths
+end module fjschema_paths

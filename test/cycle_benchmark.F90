@@ -1,8 +1,7 @@
 ! Driver for cycle_benchmark.py. Parse and compile once outside the timed loop.
 program cycle_benchmark
   use iso_fortran_env, only: real64
-  use json, only: json_value, json_from_file
-  use json_schema, only: compiled_schema, validation_result
+  use fjschema, only: compiled_schema, validation_result, json_value, json_from_file
   implicit none
   type(compiled_schema) :: schema
   type(validation_result) :: result

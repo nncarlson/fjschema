@@ -3,13 +3,13 @@
 ! For example, the vector [10, 20, 30] has three children at JSON
 ! Pointer locations /0, /1 and /2. There are no nested containers.
 !
-! The adapter uses only the public schema_instance interface. The root
+! The adapter uses only the public fjschema_instance interface. The root
 ! vector_view borrows the array, and each iterator reuses one number_view
 ! to present successive elements to the evaluator.
-module vector_adapter
+module fjschema_vector_adapter
 
   use iso_fortran_env, only: int64
-  use schema_instance
+  use fjschema_instance
   implicit none
   private
   public :: vector_instance
@@ -76,13 +76,13 @@ contains
     view => this%current
   end function
 
-end module vector_adapter
+end module fjschema_vector_adapter
 
 
 program test_vector_adapter
-  use json_schema
-  use vector_adapter
-  use schema_instance, only: string_view, null_view, boolean_view, number_view, number
+  use fjschema
+  use fjschema_vector_adapter
+  use fjschema_instance, only: string_view, null_view, boolean_view, number_view, number
   implicit none
   type(compiled_schema) :: schema
   type(schema_registry) :: registry

@@ -1,9 +1,9 @@
 ! The built-in adapter provides the same operations required of an
 ! application adapter. A native iterator is cheap to copy on each traversal.
-module json_instance
+module fjschema_json_instance
 
-  use json
-  use schema_instance
+  use fjschema_json
+  use fjschema_instance
   implicit none
   private
 
@@ -151,4 +151,4 @@ contains
     view => this%current%get(item)
   end function child_value
 
-end module json_instance
+end module fjschema_json_instance

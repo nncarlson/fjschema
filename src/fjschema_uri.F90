@@ -1,6 +1,6 @@
 ! URI manipulation has no retrieval side effects. In particular a scheme
 ! such as https identifies a resource without selecting a network client.
-module schema_uri
+module fjschema_uri
   use iso_c_binding, only: c_char,c_int,c_null_char
   implicit none
   private

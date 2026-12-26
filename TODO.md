@@ -21,7 +21,7 @@
 - [ ] Revisit `logical(logical8)` for cycle-detection flags in a few years.
   When the supported compiler versions provide `logical8` in
   `iso_fortran_env`, replace the `int8`-based `flag_kind` selection in
-  [validate_view_impl](src/json_schema-validate_view_impl.f90). Verify
+  [validate_view_impl](src/fjschema-validate_view_impl.F90). Verify
   one-byte storage and run the compiler test matrix before switching.
 
 - [x] Replace the public instance tags with [typed views](type-hierarchy.md#instance-access).

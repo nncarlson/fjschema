@@ -1,6 +1,6 @@
 ! Public interface between the evaluator and an application representation.
 ! Views borrow storage for one validation. Only the iterator changes position.
-module schema_instance
+module fjschema_instance
 
   use iso_fortran_env, only: int64, real64
   implicit none
@@ -139,4 +139,4 @@ contains
     end do
   end function mapped
 
-end module schema_instance
+end module fjschema_instance

@@ -5,7 +5,7 @@ These diagrams cover scalar assertions, container rules, composition and offline
 
 ## Schema validator
 
-In [json_schema.f90](src/json_schema.f90), branches show owned components
+In [fjschema.F90](src/fjschema.F90), branches show owned components
 and type-bound procedures. Arrows show integer indices into arrays.
 
 ```text
@@ -203,8 +203,8 @@ divisor's odd part and that it has at least as many factors of two.
 For example, 24 and 12 have the same odd part, 3, with three and two
 factors of two respectively. The test uses no floating-point division.
 
-[schema_instance.F90](src/schema_instance.F90) defines the shared
-`number` representation. [schema_operands.f90](src/schema_operands.f90)
+[fjschema_instance.F90](src/fjschema_instance.F90) defines the shared
+`number` representation. [fjschema_operands.F90](src/fjschema_operands.F90)
 defines `operand`. Each operand owns an allocatable array of entries, one per
 JSON value in preorder. An entry's `after` index skips its entire subtree.
 For example, in `[["a"],2]` the outer array occupies entry 1, the inner
@@ -222,7 +222,7 @@ real value during hashing. The table and operand belong to the current call.
 
 ## JSON DOM
 
-In [json.F90](vendor/json.F90), branches between types show Fortran
+In [fjschema_json.F90](src/fjschema_json.F90), branches between types show Fortran
 inheritance through `extends`. Entries with a colon show data components.
 
 ```text
@@ -260,26 +260,26 @@ Both `object_member` and `array_element` contain an allocatable polymorphic
 ### Source organization
 
 ```text
-json_schema
+fjschema
 ├── compile_impl
 │   └── compile_node_impl
 └── validate_view_impl
 ```
 
-[json_schema.f90](src/json_schema.f90) declares the public types, the
+[fjschema.F90](src/fjschema.F90) declares the public types, the
 private graph representation and the interfaces implemented by the
 submodules. It also defines the validation result methods and the wrapper
 that turns a JSON DOM into an instance view.
 
-- [compile_impl](src/json_schema-compile_impl.f90) implements registration,
+- [compile_impl](src/fjschema-compile_impl.F90) implements registration,
   loading and compilation. It manages resources and resolves references
   once their targets are available. Compiling from a registry links a copy
   of the registry's graph.
-- [compile_node_impl](src/json_schema-compile_node_impl.f90) translates
+- [compile_node_impl](src/fjschema-compile_node_impl.F90) translates
   each schema into a node and recursively compiles its subschemas. The
   interface for `compile_node` lives in `compile_impl`, so only the
   compiler and its descendants can call it.
-- [validate_view_impl](src/json_schema-validate_view_impl.f90) evaluates
+- [validate_view_impl](src/fjschema-validate_view_impl.F90) evaluates
   the compiled graph through the instance view shared by all adapters.
 
 ### Data flow
@@ -347,7 +347,7 @@ and moves its diagnostic allocations into the caller's result.
 
 ### Instance access
 
-The dynamic type of an [instance_view](src/schema_instance.F90) identifies
+The dynamic type of an [instance_view](src/fjschema_instance.F90) identifies
 the JSON category. The evaluator can check any root view. It can start
 a traversal only on a container and look up names only on an object.
 
@@ -384,11 +384,11 @@ borrows the appropriate slot through `get`. Compilation uses the same
 technique to capture `const` and `enum` values. The resulting owned
 operands keep private integer tags in their flat entry arrays.
 
-The [DOM adapter](src/json_instance.f90) uses the native object and array
+The [DOM adapter](src/fjschema_json_instance.F90) uses the native object and array
 iterators. The [Petaca adapter](adapters/petaca_schema_adapter.f90) uses
 a list iterator or a position in a borrowed array. It exposes a matrix
 column as a vector and a vector element as a scalar. For example, JSON
 Pointer `/a/1/2` selects the Fortran element `a(3,2)`.
 
 See [the adapter contract](README.md#adapting-another-instance-representation)
-and [the vector example](test/vector_adapter.f90) for extending the evaluator.
+and [the vector example](test/fjschema_vector_adapter.F90) for extending the evaluator.

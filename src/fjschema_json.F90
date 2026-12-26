@@ -1,10 +1,8 @@
 !!
-!! JSON
+!! Internal JSON DOM for fJSchema
 !!
 !! Data structures for representing arbitrary JSON documents and
 !! procedures for instantiating such objects from JSON text.
-!!
-!! NB: THIS IS A WORK-IN-PROGRESS!
 !!
 !! Neil N. Carlson <neil.n.carlson@gmail.com>
 !! September 2015
@@ -106,7 +104,7 @@
 !!  temporary variable, and passing that variable instead.
 !!
 
-module json
+module fjschema_json
 
   use, intrinsic :: iso_fortran_env, only: int64, real64
   use fyajl_parser_type, only: fyajl_parser, fyajl_callbacks, FYAJL_ALLOW_COMMENTS, FYAJL_STATUS_OK
@@ -778,4 +776,4 @@ contains
     end if
   end subroutine json_from_string
 
-end module json
+end module fjschema_json

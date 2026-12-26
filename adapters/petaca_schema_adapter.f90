@@ -3,8 +3,8 @@ module petaca_schema_adapter
 
   use iso_fortran_env, only: int32, int64, real32, real64
   use ieee_arithmetic, only: ieee_is_finite
-  use schema_instance
-  use schema_paths, only: token, index_token
+  use fjschema_instance
+  use fjschema_paths, only: token, index_token
   use parameter_list_type, only: parameter_list, parameter_list_iterator
   implicit none
   private

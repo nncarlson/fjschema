@@ -55,7 +55,7 @@ object records `address`. The schema applied to the address handles
 object's result.
 
 Proposed private fields of `evaluation_result` in
-[validate_view_impl](src/json_schema-validate_view_impl.f90):
+[validate_view_impl](src/fjschema-validate_view_impl.F90):
 
 ```fortran
 logical :: all_evaluated = .false.
@@ -65,7 +65,7 @@ integer(int64), allocatable :: indices(:)
 ```
 
 - An object uses exact member names. Reuse `member_name` and `lookup` from
-  [schema_paths](src/schema_paths.f90) to distinguish `"x"` from `"x "`.
+  [fjschema_paths](src/fjschema_paths.F90) to distinguish `"x"` from `"x "`.
   Storing iterator positions would require every adapter to enumerate
   object members in the same order on every pass.
 - An array uses the count of consecutive evaluated items starting at zero

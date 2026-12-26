@@ -1,9 +1,9 @@
 ! Numeric comparisons and owned JSON values for equality assertions.
-module schema_operands
+module fjschema_operands
   use iso_fortran_env, only: int64, real64
   use ieee_arithmetic, only: ieee_is_finite
-  use json
-  use schema_instance
+  use fjschema_json
+  use fjschema_instance
   implicit none
   private
   public :: get_number, compare, operand, capture, equal, contains_value, find_duplicate

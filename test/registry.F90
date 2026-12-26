@@ -1,6 +1,6 @@
 program registry_test
-  use json
-  use json_schema
+  use fjschema_json
+  use fjschema
   implicit none
   type(compiled_schema) :: schema
   type(schema_registry) :: registry

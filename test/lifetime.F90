@@ -1,6 +1,6 @@
 program lifetime
-  use json
-  use json_schema
+  use fjschema_json
+  use fjschema
   implicit none
   type(compiled_schema) :: schema,copy
   character(:), allocatable :: error

@@ -1,4 +1,4 @@
-# Fortran JSON Schema validator
+# fJSchema — Fortran JSON Schema validator
 
 The validator accepts boolean schemas, empty objects and the following
 Draft 2020-12 keywords. All applicable assertions must pass.
@@ -15,7 +15,6 @@ Draft 2020-12 keywords. All applicable assertions must pass.
 - `minLength` and `maxLength` count Unicode code points in decoded strings.
   For example, `"\u00e9"` counts as one and `"e\u0301"` counts as two.
   Trailing spaces count. Other JSON types pass these assertions.
-  Applications constructing a DOM directly should supply valid UTF-8.
 - `const` accepts any JSON value. Equality compares objects by member name
   and value, arrays in order and decoded strings exactly. Booleans are
   distinct from numbers.
@@ -199,7 +198,7 @@ are resolved during compilation. Validation performs no file access.
 ### In-memory registration
 
 ```fortran
-use json_schema
+use fjschema
 implicit none
 type(schema_registry) :: registry
 type(compiled_schema) :: schema
@@ -236,8 +235,8 @@ supplied documents and embedded resources are available. The CLI equivalents
 are illustrated below.
 
 ```sh
-validate --schema-dir schemas schemas/input.json input.json
-validate --register https://example.org/number.json schemas/number.json schemas/input.json input.json
+fjschema --schema-dir schemas schemas/input.json input.json
+fjschema --register https://example.org/number.json schemas/number.json schemas/input.json input.json
 ```
 
 Repeat `--register URI FILE` for multiple documents. In this mode the CLI
@@ -266,7 +265,7 @@ cmake --build build/local
 ctest --test-dir build/local --output-on-failure
 printf '%s\n' '{"type":"integer","minimum":1,"enum":[1,2,4]}' > build/local/rule.json
 printf '%s\n' '2.0' > build/local/input.json
-build/local/validate build/local/rule.json build/local/input.json
+build/local/fjschema build/local/rule.json build/local/input.json
 ```
 
 Pass additional input filenames to reuse the same schema. The command stops
@@ -280,8 +279,7 @@ See the [type hierarchy diagrams](type-hierarchy.md) for schema ownership,
 DOM inheritance and the validation flow.
 
 ```fortran
-use json, only: json_value, json_from_file
-use json_schema
+use fjschema, only: compiled_schema, validation_result, json_value, json_from_file
 implicit none
 type(compiled_schema) :: schema
 character(:), allocatable :: errmsg
@@ -294,9 +292,14 @@ call json_from_file('input.json',input,errmsg)
 if (allocated(errmsg)) error stop errmsg
 call schema%validate(input,result)
 if (.not.result%valid()) print *, result%message('input.json')
+end
 ```
 
-The vendored `json` module provides `json_from_file(filename, value, errmsg)`.
+Treat the value returned by `json_from_file` as opaque. Pass it directly to
+`schema%validate` for input data, or to `schema%compile` or
+`registry%register` for a schema document. You can reuse the same
+allocatable variable for the next file.
+
 File reading, registration and compilation all leave the allocatable
 character string `errmsg` unallocated on success. On failure it contains a
 printable explanation, including the source and schema location when known.
@@ -351,9 +354,9 @@ collection or general meta-schema checking.
 
 The evaluator accepts a JSON DOM or an application view. The view's
 dynamic type identifies its JSON category. An adapter needs only the
-public interfaces in [schema_instance](src/schema_instance.F90).
+public interfaces in [fjschema_instance](src/fjschema_instance.F90).
 See the [type hierarchy](type-hierarchy.md#instance-access) and the
-[vector adapter](test/vector_adapter.f90) for a complete example.
+[vector adapter](test/fjschema_vector_adapter.F90) for a complete example.
 
 Scalar values use the same four types in every adapter.
 
@@ -365,7 +368,7 @@ Scalar values use the same four types in every adapter.
 | `string_view` | A `value` pointer to the exact UTF-8 bytes, including trailing spaces |
 
 A scalar can be validated directly. For example, with `string_view`
-imported from `schema_instance` and a compiled schema, validate a borrowed string as follows.
+imported from `fjschema_instance` and a compiled schema, validate a borrowed string as follows.
 
 ```fortran
 character(4), target :: label
@@ -427,7 +430,7 @@ for a JSON DOM. For example, an initializer can begin with this check.
 subroutine init(params, schema, result)
   use parameter_list_type, only: parameter_list
   use petaca_schema_adapter, only: petaca_instance
-  use json_schema, only: compiled_schema, validation_result
+  use fjschema, only: compiled_schema, validation_result
   type(parameter_list), intent(inout) :: params
   type(compiled_schema), intent(in) :: schema
   type(validation_result), intent(out) :: result
@@ -513,10 +516,8 @@ between breakpoint and interval counts.
 
 - vendor/fyajl_parser_type.F90 comes from nncarlson/fyajl v2.1
   (4cf1cd6cad12cb80022a989483ac2f9f96158797). See vendor/LICENSE.fyajl.
-- vendor/json.F90 comes from the private fjson checkout at
-  50f10e8c69a4cd727bb6796f25821e0b049576a0. Local changes preserve
-  significant trailing spaces in keys and avoid a leaked temporary in
-  GNU Fortran when constructing string values.
+- The internal JSON reader in `src/fjschema_json.F90` originated in fjson
+  at 50f10e8c69a4cd727bb6796f25821e0b049576a0.
 - test/official contains the boolean, type, numeric bound, multipleOf, string length, equality,
   object, array, composition, conditional, reference, id and anchor fixtures selected from
   json-schema-org/JSON-Schema-Test-Suite, validation/tests at

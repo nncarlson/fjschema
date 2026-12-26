@@ -3,9 +3,9 @@ program parameter_test
 
   use iso_fortran_env, only: int32, int64, real32, real64
   use ieee_arithmetic, only: ieee_value, ieee_quiet_nan
-  use json_schema
+  use fjschema
   use petaca_schema_adapter, only: petaca_instance
-  use json, only: json_value, json_from_string
+  use fjschema_json, only: json_from_string
   use parameter_list_type, only: parameter_list
   use parameter_list_json, only: parameters_from_json_string
   implicit none
