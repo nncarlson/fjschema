@@ -1,6 +1,20 @@
 # To-do
 
-## Release documentation and testing
+## Correctness
+
+- [ ] Handle nonfinite numbers consistently across input representations.
+  A quiet NaN supplied through `json_real` or `number_view` passes
+  `{"const":1.5}`. Check for representation errors before evaluating
+  alternatives. Use the Parameter List adapter's `runtime/instance`
+  diagnostic as a reference. Test scalars and nested values, including
+  unconstrained members.
+
+- [ ] Resolve ownership on assignment of an opaque `json_value`. Intrinsic
+  assignment of a DOM array or object copies the pointers to its elements,
+  and both finalizers then own the same list. Test copying a populated
+  container, releasing the original and validating the copy.
+
+## Initial release scope and testing
 
 - [ ] Write a Draft 2020-12 meta-schema for the supported subset. Verify
   that the library can compile it and that it validates itself. Compare
@@ -13,7 +27,40 @@
   Identify checks that require compilation, such as resolving references
   and detecting conflicting resource identities.
 
+- [ ] Decide whether to include `pattern` in the initial release. It is the
+  only unsupported validation keyword in the [Truchas samples](README.md#truchas-integration-tests).
+  It blocks nine of the 30 roots, directly or through dependencies.
+  Assess regex semantics and dependency costs before choosing a backend.
+
+- [ ] Establish and document supported compiler versions. Before the
+  fYAJL migration, GCC 12.3 lacked the IEEE modes interfaces, GCC 14.2
+  failed all seven core tests in Release, and GCC 15.3 passed them.
+  Recheck with external fYAJL and isolate the GCC 14.2 failure.
+
+## Packaging and documentation
+
+- [ ] Choose a project license and initial version.
+- [ ] Install the `fjschema` executable, library and Fortran module files.
+  Export a CMake package that resolves fYAJL. Test a separate application
+  against the installation with both installed and fetched fYAJL builds.
+- [ ] Document the CLI with a directory tree, schema fragments and matching
+  commands. Show how an HTTPS `$id` changes the resolution of a relative
+  `$ref`, when neither option is needed, and how to register multiple
+  dependencies. Explain why `--schema-dir` and `--register` are alternatives.
+- [ ] Check README links in the release archive after excluding development
+  documents such as `type-hierarchy.md`.
+
 ## Consolidation
+
+- [x] Adopt fJSchema as the project name and `fjschema` for the main
+  module, library and CLI. Bring the DOM into fJSchema and expose
+  `json_value` and `json_from_file` through the main module.
+- [x] Replace vendored fYAJL with the [CMake provider](cmake/FetchFYAJL.cmake).
+  Verify `AUTO`, `SYSTEM` and `FETCH` and reuse an existing `fYAJL::fyajl`.
+- [x] Replace the Petaca source build with an optional integration test
+  against installed Parameter List. Build the [adapter](adapters/parameter_list_schema_adapter.F90)
+  only for that test. Verify both readers share one fYAJL implementation.
+  All eight tests passed with GCC, NAG, Intel and LLVM Flang.
 
 - [x] Compare cycle-detection strategies. Retain indexed flags with a
   compact logical kind. See the [measurements and benchmark](test/cycle_benchmark.md).
@@ -32,7 +79,7 @@
   values ([LLVM #237012](https://github.com/llvm/llvm-project/issues/237012)).
   Before Flang 24, composition rules use an allocatable array of branch
   groups ([LLVM PR #224345](https://github.com/llvm/llvm-project/pull/224345)).
-  The remaining parameter list leak is tracked in
+  The original parameter list leak was tracked in
   [Petaca #43](https://github.com/nncarlson/petaca/issues/43).
 
 - [ ] Verify the array component fix with Flang 24. Retest without each
@@ -46,8 +93,8 @@
 
 - [ ] Reduce the NAG procedure-check failure to a standalone compiler test.
 
-- [ ] Investigate Intel 2026.3 uninitialized reads during real-number
-  conversion under Valgrind (lifetime and Petaca tests).
+- [ ] Recheck Intel 2026.3 uninitialized reads during real-number conversion
+  under Valgrind with external fYAJL (`lifetime` and `parameters` tests).
 
 ## Deferred validation keywords
 
