@@ -1,0 +1,34 @@
+name = "fjschema"
+version = "VERSION"
+description = "Fortran library and command-line validator for a subset of JSON Schema Draft 2020-12"
+
+[build]
+auto-tests = false
+
+[install]
+library = true
+
+[dependencies]
+fyajl = { git = "https://github.com/nncarlson/fyajl.git", tag = "v2.1.1" }
+
+[features]
+workarounds.ifx.preprocess.cpp.macros = ["INTEL_BUG20261219"]
+workarounds.flang.preprocess.cpp.macros = ["FLANG_ISSUE237012", "FLANG_BUG20261222B"]
+
+[profiles]
+default = ["workarounds"]
+
+[[test]]
+name = "lifetime"
+source-dir = "test"
+main = "lifetime.F90"
+
+[[test]]
+name = "registry"
+source-dir = "test"
+main = "registry.F90"
+
+[[test]]
+name = "vector"
+source-dir = "test"
+main = "fjschema_vector_adapter.F90"

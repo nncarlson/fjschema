@@ -39,8 +39,10 @@
 
 ## Packaging and documentation
 
-- [ ] Choose a project license and initial version.
-- [ ] Install the `fjschema` executable, library and Fortran module files.
+- [x] Set the initial version to 0.9.0 in [VERSION](VERSION) for CMake and fpm.
+- [x] Add an [fpm build](fpm.toml) for the library, CLI and native tests.
+- [ ] Choose a project license.
+- [ ] Install the `fjschema` executable, library and Fortran module files with CMake.
   Export a CMake package that resolves fYAJL. Test a separate application
   against the installation with both installed and fetched fYAJL builds.
 - [ ] Document the CLI with a directory tree, schema fragments and matching

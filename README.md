@@ -254,9 +254,43 @@ path check and Fortran OPEN are separate operations.
 
 ## Build and run
 
-CMake 3.21 or newer builds the Fortran library and a file validator.
+Both fpm and CMake build the Fortran library and the `fjschema` command.
 The filesystem helper requires a C compiler and POSIX `realpath` and `stat`.
-Tests require Python 3.
+
+### fpm
+
+From the project root, run the following commands with fpm 0.13.0.
+The first build fetches fYAJL v2.1.1 from GitHub.
+
+```sh
+fpm build
+fpm test
+fpm run -- rule.json input.json
+```
+
+`fpm test` runs the lifetime, registry and vector adapter tests. To run
+the CLI tests with Python 3, use fpm to pass the executable to each driver.
+
+```sh
+fpm run --runner "python3 test/check.py"
+fpm run --runner "python3 test/mesh.py"
+fpm run --runner "python3 test/vof.py"
+fpm run --runner "python3 test/sample_schemas.py"
+```
+
+Use `fpm install --prefix /path/to/prefix` to install the library, Fortran
+modules and executable. To use a local checkout from another fpm project,
+add a relative path to that project's `fpm.toml`.
+
+```toml
+[dependencies]
+fjschema = { path = "../json-schema" }
+```
+
+### CMake
+
+CMake 3.21 or newer also supports the optional Parameter List integration
+test and the cycle benchmark. Tests require Python 3.
 Use `-DBUILD_TESTING=OFF` to build without Python.
 
 ```sh
@@ -273,7 +307,7 @@ at the first failure. Exit codes are 0 for success, 1 for an invalid instance
 and 2 for a read, compilation or runtime error. The DOM stream reader accepts comments
 and rejects duplicate keys.
 
-### Selecting fYAJL
+### Selecting fYAJL with CMake
 
 Set `FJSCHEMA_FYAJL_PROVIDER` to choose how CMake obtains fYAJL.
 An existing `fYAJL::fyajl` target takes precedence in all modes.
