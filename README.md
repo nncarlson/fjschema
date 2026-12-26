@@ -214,7 +214,7 @@ call schema%from_registry(registry,'models/input.json',errmsg)
 if (allocated(errmsg)) error stop errmsg
 ```
 
-`register` accepts JSON text or a `class(json_value)` DOM. Registration
+`register` accepts JSON text or a `json_document`. Registration
 checks schema structure and owns the translated nodes. A failed registration
 leaves previous registrations intact. Relative registration names resolve
 against `memory:/`. Absolute URIs, including HTTPS identifiers, also work.
@@ -324,12 +324,12 @@ See the [type hierarchy diagrams](type-hierarchy.md) for schema ownership,
 DOM inheritance and the validation flow.
 
 ```fortran
-use fjschema, only: compiled_schema, validation_result, json_value, json_from_file
+use fjschema, only: compiled_schema, validation_result, json_document, json_from_file
 implicit none
 type(compiled_schema) :: schema
 character(:), allocatable :: errmsg
 type(validation_result) :: result
-class(json_value), allocatable :: input
+type(json_document) :: input
 
 call schema%load('rule.json',errmsg)
 if (allocated(errmsg)) error stop errmsg
@@ -340,12 +340,24 @@ if (.not.result%valid()) print *, result%message('input.json')
 end
 ```
 
-Treat the value returned by `json_from_file` as opaque. Pass it directly to
-`schema%validate` for input data, or to `schema%compile` or
-`registry%register` for a schema document. You can reuse the same
-allocatable variable for the next file.
+`json_document` owns a parsed JSON value, including any nested objects and
+arrays. Pass it directly to `schema%validate` for input data or to
+`schema%compile` or `registry%register` for a schema. To parse JSON text
+in memory, import `json_from_string` from `fjschema` and call
+`json_from_string(text, input, errmsg)`.
 
-File reading, registration and compilation all leave the allocatable
+Both readers replace the previous contents of `input`. A failed read
+leaves the document empty, which is distinct from a document containing
+JSON `null`. An empty document produces an error if used for compilation,
+registration or validation.
+
+Ordinary assignment (`copy = input`) makes an independent deep copy.
+You can then reuse `input` without affecting `copy`. **Avoid
+`allocate(copy, source=input)`**. Sourced allocation bypasses defined
+assignment and leaves both documents owning the same storage. For an
+allocatable destination, use `allocate(copy)` followed by `copy = input`.
+
+Reading, registration and compilation all leave the allocatable
 character string `errmsg` unallocated on success. On failure it contains a
 printable explanation, including the source and schema location when known.
 

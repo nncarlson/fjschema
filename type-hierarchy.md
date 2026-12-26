@@ -222,6 +222,20 @@ real value during hashing. The table and operand belong to the current call.
 
 ## JSON DOM
 
+The public `json_document` in [fjschema.F90](src/fjschema.F90) owns the
+internal DOM. A disassociated pointer represents an empty document.
+
+```text
+json_document                           (public)
+└── data : json_storage                 [private owning pointer]
+    └── root : class(json_value)        [allocatable]
+```
+
+Defined assignment clones the tree before releasing the old storage.
+Internal containers own their linked lists and must never be copied by
+intrinsic assignment. Both copying and destruction walk siblings
+iteratively and recurse only into nested values.
+
 In [fjschema_json.F90](src/fjschema_json.F90), branches between types show Fortran
 inheritance through `extends`. Entries with a colon show data components.
 
@@ -288,7 +302,7 @@ that turns a JSON DOM into an instance view.
  Schema JSON                       Input DOM        Parameter List sublist
       │                                │                  │
       ▼                                ▼                  ▼
- class(json_value)                 root%get()     parameter_list_instance()
+ json_document                     root%get()     parameter_list_instance()
       │                                │                  │
       │ compile()                      └────────┬─────────┘
       ▼                                         ▼

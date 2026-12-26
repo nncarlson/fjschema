@@ -7,10 +7,10 @@
   covers scalar roots. The [vector example](test/fjschema_vector_adapter.F90)
   and Parameter List adapter illustrate the container check.
 
-- [ ] Resolve ownership on assignment of an opaque `json_value`. Intrinsic
-  assignment of a DOM array or object copies the pointers to its elements,
-  and both finalizers then own the same list. Test copying a populated
-  container, releasing the original and validating the copy.
+- [x] Give the opaque `json_document` independent ownership on assignment.
+  The [lifetime test](test/lifetime.F90) releases the original before
+  validating the copy and exercises iterative cleanup of long arrays.
+  Sourced allocation bypasses defined assignment and remains unsupported.
 
 ## Initial release scope and testing
 
@@ -54,7 +54,7 @@
 
 - [x] Adopt fJSchema as the project name and `fjschema` for the main
   module, library and CLI. Bring the DOM into fJSchema and expose
-  `json_value` and `json_from_file` through the main module.
+  `json_document`, `json_from_file` and `json_from_string` through the main module.
 - [x] Replace vendored fYAJL with the [CMake provider](cmake/FetchFYAJL.cmake).
   Verify `AUTO`, `SYSTEM` and `FETCH` and reuse an existing `fYAJL::fyajl`.
 - [x] Replace the Petaca source build with an optional integration test

@@ -7,7 +7,7 @@ program fjschema_cli
   type(schema_registry) :: registry
   type(validation_result) :: result
   character(:), allocatable :: errmsg
-  class(json_value), allocatable :: input
+  type(json_document) :: input
   character(:), allocatable :: filename,directory,uri
   integer :: i,first
   logical :: registered

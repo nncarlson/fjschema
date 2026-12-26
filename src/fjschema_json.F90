@@ -111,7 +111,7 @@ module fjschema_json
   implicit none
   private
 
-  public :: json_from_file, json_from_stream, json_from_string
+  public :: json_from_file, json_from_stream, json_from_string, clone_json
 
   type, abstract, public :: json_value
   contains
@@ -172,8 +172,6 @@ module fjschema_json
     character(:), allocatable :: name
     class(json_value), allocatable :: value
     type(object_member), pointer :: prev => null(), next => null()
-  contains
-    final :: object_member_delete
   end type
 
   type, public :: json_object_iterator
@@ -203,8 +201,6 @@ module fjschema_json
   type :: array_element
     class(json_value), allocatable :: value
     type(array_element), pointer :: next => null()
-  contains
-    final :: array_element_delete
   end type
 
   type, public :: json_array_iterator
@@ -292,26 +288,19 @@ contains
 
 !!!! JSON_OBJECT TYPE BOUND PROCEDURES !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-  !! Final subroutine for JSON_OBJECT objects.  This is recursive because the
-  !! CLASS(JSON_VALUE) values in the object may themselves be JSON_OBJECT objects
+  ! Walk siblings iteratively. Only nested containers require recursion.
   recursive subroutine json_object_delete (this)
     type(json_object), intent(inout) :: this
-    if (associated(this%first)) deallocate(this%first)
-  end subroutine json_object_delete
-
-  !! Final subroutine for OBJECT_MEMBER objects.  This recursively follows the
-  !! NEXT pointer.  When deallocating a linked list, only the root needs to be
-  !! explicitly deallocated.  When the desire is to deallocate a single
-  !! OBJECT_MEMBER object, first nullify the NEXT pointer to prevent the
-  !! recursive finalization from deallocating more than it should.
-  recursive subroutine object_member_delete (this)
-    type(object_member), intent(inout) :: this
+    type(object_member), pointer :: member
+    do while (associated(this%first))
+      member => this%first
+      this%first => member%next
 #ifdef FLANG_ISSUE237012
-    ! Explicit deallocation releases allocatable components of the dynamic type.
-    if (allocated(this%value)) deallocate(this%value)
+      if (allocated(member%value)) deallocate(member%value)
 #endif
-    if (associated(this%next)) deallocate(this%next)
-  end subroutine object_member_delete
+      deallocate(member)
+    end do
+  end subroutine json_object_delete
 
   !! Returns true if a mapping for NAME exists; otherwise returns false.
   logical function object_mapped (this, name)
@@ -432,26 +421,19 @@ contains
 
 !!!! JSON_ARRAY TYPE BOUND PROCEDURES !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-  !! Final subroutine for JSON_ARRAY objects.  This is recursive because the
-  !! CLASS(JSON_VALUE) values in the object may themselves be JSON_ARRAY
-  !! or contain JSON_ARRAY objects.
+  ! Walk siblings iteratively. Only nested containers require recursion.
   recursive subroutine json_array_delete (this)
     type(json_array), intent(inout) :: this
-    if (associated(this%first)) deallocate(this%first)
-  end subroutine json_array_delete
-
-  !! Final subroutine for ARRAY_ELEMENT objects.  This recursively follows
-  !! the NEXT pointer.  When deallocating a linked list, only the root needs
-  !! to be explicitly deallocated.  When the desire is to deallocate a single
-  !! ARRAY_ELEMENT object, first nullify the NEXT pointer to prevent the
-  !! recursive finalization from deallocating more than it should.
-  recursive subroutine array_element_delete (this)
-    type(array_element), intent(inout) :: this
+    type(array_element), pointer :: element
+    do while (associated(this%first))
+      element => this%first
+      this%first => element%next
 #ifdef FLANG_ISSUE237012
-    if (allocated(this%value)) deallocate(this%value)
+      if (allocated(element%value)) deallocate(element%value)
 #endif
-    if (associated(this%next)) deallocate(this%next)
-  end subroutine array_element_delete
+      deallocate(element)
+    end do
+  end subroutine json_array_delete
 
   !! Appends VALUE to the ordered list of array values.
   subroutine array_append_value (this, value)
@@ -702,6 +684,43 @@ contains
       call struct%append (value)
     end select
   end subroutine store_value
+
+  ! Intrinsic assignment of a container would share its list. Copy each
+  ! child once, preserving the order and the already unique object keys.
+  recursive subroutine clone_json (source, copy)
+    class(json_value), intent(in) :: source
+    class(json_value), allocatable, intent(out) :: copy
+    class(json_value), allocatable :: child
+    type(object_member), pointer :: member
+    type(array_element), pointer :: element
+
+    select type (source)
+    type is (json_object)
+      allocate(json_object :: copy)
+      select type (copy)
+      type is (json_object)
+        member => source%first
+        do while (associated(member))
+          call clone_json (member%value, child)
+          call append_object_member (copy, new_object_member(member%name, child))
+          member => member%next
+        end do
+      end select
+    type is (json_array)
+      allocate(json_array :: copy)
+      select type (copy)
+      type is (json_array)
+        element => source%first
+        do while (associated(element))
+          call clone_json (element%value, child)
+          call copy%append (child)
+          element => element%next
+        end do
+      end select
+    class default
+      allocate(copy, source=source)
+    end select
+  end subroutine clone_json
 
   ! Read one JSON document. Leave errmsg unallocated on success.
   subroutine json_from_file (filename, value, errmsg)

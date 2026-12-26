@@ -3,18 +3,33 @@
 ! any instance data or changing the compiled rules.
 module fjschema
 
-  use fjschema_json, only: json_value, json_from_file
+  use fjschema_json, only: json_value
   use fjschema_instance, only: instance_view, number
   use fjschema_paths, only: member_name
   use fjschema_operands, only: integer_factors, operand
   implicit none
   private
 
-  public :: json_value, json_from_file
+  public :: json_document, json_from_file, json_from_string
   public :: schema_registry, compiled_schema, validation_result
 
   character(7), parameter :: names(*) = [character(7) :: 'array','boolean','integer','null','number','object','string']
   integer, parameter :: array_id=1, boolean_id=2, integer_id=3, null_id=4, number_id=5, object_id=6, string_id=7
+
+  ! Keep the polymorphic root behind a pointer so that compiler-generated
+  ! assignment temporaries never copy the internal DOM's owning pointers.
+  type json_storage
+    class(json_value), allocatable :: root
+  end type
+
+  type json_document
+    private
+    type(json_storage), pointer :: data => null()
+  contains
+    final :: release_document
+    procedure, private :: assign_document
+    generic :: assignment(=) => assign_document
+  end type
 
   ! A VALIDATION_RESULT uses diagnostics for its primary error and supporting details.
   type diagnostic
@@ -238,7 +253,7 @@ module fjschema
     module subroutine register_document(this, uri, document, errmsg)
       class(schema_registry), intent(inout) :: this
       character(*), intent(in) :: uri
-      class(json_value), intent(in) :: document
+      type(json_document), intent(in) :: document
       character(:), allocatable, intent(out) :: errmsg
     end subroutine register_document
   end interface
@@ -257,7 +272,7 @@ module fjschema
 
     module subroutine compile(this, document, errmsg, source, base_uri, directory)
       class(compiled_schema), intent(out) :: this
-      class(json_value), intent(in) :: document
+      type(json_document), intent(in) :: document
       character(:), allocatable, intent(out) :: errmsg
       character(*), optional, intent(in) :: source, base_uri, directory
     end subroutine compile
@@ -332,15 +347,71 @@ contains
   end function message
 
 
+  impure elemental subroutine release_document(this)
+    type(json_document), intent(inout) :: this
+
+    if (.not.associated(this%data)) return
+    ! Explicitly release the dynamic type's components even on Flang (#237012).
+    if (allocated(this%data%root)) deallocate(this%data%root)
+    deallocate(this%data)
+  end subroutine release_document
+
+
+  impure elemental subroutine assign_document(lhs, rhs)
+    use fjschema_json, only: clone_json
+    class(json_document), intent(inout) :: lhs
+    type(json_document), intent(in) :: rhs
+    type(json_storage), pointer :: copy
+
+    ! Finish reading the source before releasing it in a self-assignment.
+    nullify(copy)
+    if (associated(rhs%data)) then
+      allocate(copy)
+      call clone_json(rhs%data%root, copy%root)
+    end if
+    call release_document(lhs)
+    lhs%data => copy
+  end subroutine assign_document
+
+
+  subroutine json_from_file(filename, document, errmsg)
+    use fjschema_json, only: read_file => json_from_file
+    character(*), intent(in) :: filename
+    type(json_document), intent(out) :: document
+    character(:), allocatable, intent(out) :: errmsg
+
+    allocate(document%data)
+    call read_file(filename, document%data%root, errmsg)
+    if (allocated(errmsg)) call release_document(document)
+  end subroutine json_from_file
+
+
+  subroutine json_from_string(text, document, errmsg)
+    use fjschema_json, only: read_string => json_from_string
+    character(*), intent(in) :: text
+    type(json_document), intent(out) :: document
+    character(:), allocatable, intent(out) :: errmsg
+    integer :: stat
+
+    allocate(document%data)
+    call read_string(text, document%data%root, stat, errmsg)
+    if (stat /= 0) call release_document(document)
+  end subroutine json_from_string
+
+
   subroutine validate_json(this, value, result)
     use fjschema_json_instance, only: dom_views
     class(compiled_schema), intent(in) :: this
-    class(json_value), target, intent(in) :: value
+    type(json_document), intent(in) :: value
     type(validation_result), intent(out) :: result
     type(dom_views), target :: root
     class(instance_view), pointer :: view
 
-    view => root%get(value)
+    if (.not.associated(value%data)) then
+      result%error = diagnostic(category='runtime', code='instance', message='Empty JSON document')
+      return
+    end if
+    view => root%get(value%data%root)
     if (associated(view)) then
       call validate_view(this, view, result)
     else

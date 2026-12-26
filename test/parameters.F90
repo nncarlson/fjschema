@@ -5,7 +5,6 @@ program parameter_test
   use ieee_arithmetic, only: ieee_value, ieee_quiet_nan
   use fjschema
   use parameter_list_schema_adapter, only: parameter_list_instance
-  use fjschema_json, only: json_from_string
   use parameter_list_type, only: parameter_list
   use parameter_list_json, only: parameters_from_json_string
   implicit none
@@ -138,10 +137,10 @@ contains
 
   subroutine compile(text)
     character(*), intent(in) :: text
-    class(json_value), allocatable :: doc
+    type(json_document) :: doc
 
-    call json_from_string(text, doc, stat, msg)
-    if (stat /= 0) error stop 9
+    call json_from_string(text, doc, msg)
+    if (allocated(msg)) error stop 9
     call schema%compile(doc,error,source='component')
     if (allocated(error)) error stop 10
   end subroutine compile
@@ -152,11 +151,11 @@ contains
     logical, intent(in) :: valid
     character(*), optional, intent(in) :: path, rule
     type(parameter_list) :: list
-    class(json_value), allocatable :: doc
+    type(json_document) :: doc
     type(validation_result) :: expected
 
-    call json_from_string(text, doc, stat, msg)
-    if (stat /= 0) error stop 11
+    call json_from_string(text, doc, msg)
+    if (allocated(msg)) error stop 11
     call parameters_from_json_string(text, list, stat, msg)
     if (stat /= 0) error stop 12
     call schema%validate(doc, expected)

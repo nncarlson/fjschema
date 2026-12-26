@@ -3,7 +3,7 @@
 ! publish a partially compiled schema or damage an existing registry.
 submodule (fjschema) compile_impl
 
-  use fjschema_json, only: json_value, json_from_file, json_from_string, json_string
+  use fjschema_json, only: json_value, json_string
   use fjschema_uri, only: resolve_uri, file_uri, local_file, decode_fragment
   implicit none
 
@@ -25,12 +25,11 @@ contains
 
   module procedure register_text
 
-    class(json_value), allocatable :: document
+    type(json_document) :: document
     character(:), allocatable :: msg
-    integer :: stat
 
-    call json_from_string(text, document, stat, msg)
-    if (stat /= 0) then
+    call json_from_string(text, document, msg)
+    if (allocated(msg)) then
       errmsg = 'Error reading JSON from "'//uri//'": '//msg
       return
     end if
@@ -45,13 +44,17 @@ contains
     character(:), allocatable :: base
     integer :: root
 
+    if (.not.associated(document%data)) then
+      errmsg = compilation_error('schema/document', uri, '', 'Empty JSON document')
+      return
+    end if
     call resolve_uri('memory:/', uri, base)
     if (.not.allocated(base)) then
       errmsg = compilation_error('schema/uri', uri, '', 'Invalid retrieval URI')
       return
     end if
     call start_graph(builder, this)
-    call add_document(builder, document, uri, base, root, errmsg)
+    call add_document(builder, document%data%root, uri, base, root, errmsg)
     if (.not.allocated(errmsg)) call move_alloc(builder, this%documents)
 
   end procedure register_document
@@ -59,7 +62,7 @@ contains
 
   module procedure load
 
-    class(json_value), allocatable :: document
+    type(json_document) :: document
     character(:), allocatable :: base
 
     call json_from_file(filename, document, errmsg)
@@ -82,6 +85,10 @@ contains
 
     label = 'schema'
     if (present(source)) label = source
+    if (.not.associated(document%data)) then
+      errmsg = compilation_error('schema/document', label, '', 'Empty JSON document')
+      return
+    end if
     if (present(base_uri)) then
       call resolve_uri('memory:/', base_uri, base)
       if (.not.allocated(base)) then
@@ -93,7 +100,7 @@ contains
     end if
 
     call start_graph(builder)
-    call add_document(builder, document, label, base, root, errmsg)
+    call add_document(builder, document%data%root, label, base, root, errmsg)
     if (allocated(errmsg)) return
     builder%entry = root
     call resolve_references(builder, errmsg, directory)
@@ -248,6 +255,7 @@ contains
   ! the growing arrays may survive a call to add_document.
 
   subroutine resolve_references(builder, errmsg, directory)
+    use fjschema_json, only: read_file => json_from_file
 
     type(graph), intent(inout) :: builder
     character(:), allocatable, intent(out) :: errmsg
@@ -284,7 +292,7 @@ contains
       if (.not.present(directory)) cycle
       call local_file(uri, directory, file)
       if (.not.allocated(file)) cycle
-      call json_from_file(file, document, errmsg)
+      call read_file(file, document, errmsg)
       if (allocated(errmsg)) return
       call add_document(builder, document, file, uri, root, errmsg)
       if (allocated(errmsg)) return
