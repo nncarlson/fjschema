@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Compare structural validation with independent schema compilation."""
 import json
 from pathlib import Path

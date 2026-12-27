@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 submodule (fjschema) validate_view_impl
 
   use iso_fortran_env, only: int8, int64, logical_kinds

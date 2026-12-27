@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 ! The built-in adapter provides the same operations required of an
 ! application adapter. A native iterator is cheap to copy on each traversal.
 module fjschema_json_instance

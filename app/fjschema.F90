@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 program fjschema_cli
   use iso_fortran_env, only: error_unit
   use fjschema

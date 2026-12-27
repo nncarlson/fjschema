@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 ! Member names and JSON Pointer paths shared by compilation and evaluation.
 module fjschema_paths
 

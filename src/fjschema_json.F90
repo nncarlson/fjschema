@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 !!
 !! Internal JSON DOM for fJSchema
 !!

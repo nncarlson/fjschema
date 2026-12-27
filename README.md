@@ -599,6 +599,11 @@ It checks schema acceptance and diagnostic locations. Truchas still
 needs to check file contents, coordinate ordering and the relationship
 between breakpoint and interval counts.
 
+## License
+
+fJSchema is distributed under the [MIT License](LICENSE). The JSON Schema
+Test Suite fixtures retain their [own MIT notice](test/official/LICENSE).
+
 ## Source snapshots
 
 - The internal JSON reader in `src/fjschema_json.F90` originated in fjson

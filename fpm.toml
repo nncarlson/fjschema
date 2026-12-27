@@ -1,5 +1,6 @@
 name = "fjschema"
 version = "VERSION"
+license = "MIT"
 description = "Fortran library and command-line validator for a subset of JSON Schema Draft 2020-12"
 
 [build]

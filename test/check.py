@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Exercise both file readers and the validator through the CLI."""
 import json
 from pathlib import Path

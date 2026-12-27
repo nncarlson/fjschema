@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 program registry_test
   use fjschema
   implicit none

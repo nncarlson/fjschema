@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 ! Public interface between the evaluator and an application representation.
 ! Views borrow storage for one validation. Only the iterator changes position.
 module fjschema_instance

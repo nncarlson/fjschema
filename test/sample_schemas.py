@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Check offline compilation of each reference schema and its dependencies."""
 import json
 from pathlib import Path

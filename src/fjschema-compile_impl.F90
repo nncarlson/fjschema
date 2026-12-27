@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 ! Compilation entry points, resource management and reference linking.
 ! All five entry points use a temporary graph so that a failure cannot
 ! publish a partially compiled schema or damage an existing registry.

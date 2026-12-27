@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 program lifetime
   use fjschema
   implicit none

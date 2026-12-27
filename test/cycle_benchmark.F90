@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 ! Driver for cycle_benchmark.py. Parse and compile once outside the timed loop.
 program cycle_benchmark
   use iso_fortran_env, only: real64

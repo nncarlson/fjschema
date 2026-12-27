@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 ! Public schema types and their shared, private graph representation.
 ! The compiler builds the graph. The evaluator reads it without retaining
 ! any instance data or changing the compiled rules.

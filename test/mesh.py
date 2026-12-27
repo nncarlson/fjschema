@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Exercise both alternatives of the unmodified mesh documentation schema."""
 import json
 from pathlib import Path

@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 ! URI manipulation has no retrieval side effects. In particular a scheme
 ! such as https identifies a resource without selecting a network client.
 module fjschema_uri

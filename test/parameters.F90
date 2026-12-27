@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 ! Apply the same compiled rules to both readers' representations.
 program parameter_test
 

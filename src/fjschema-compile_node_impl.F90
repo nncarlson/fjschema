@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 ! Translate schema keywords into the rules and edges of a single node.
 ! Recursive calls compile subschemas in the same working graph. The parent
 ! compiler manages resource identities and links references after traversal.

@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 ! This adapter presents a rank-one real64 array as a JSON array of numbers.
 ! For example, the vector [10, 20, 30] has three children at JSON
 ! Pointer locations /0, /1 and /2. There are no nested containers.

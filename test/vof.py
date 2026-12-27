@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Validate a complete VOF input through both offline resolution mechanisms."""
 import json
 from pathlib import Path

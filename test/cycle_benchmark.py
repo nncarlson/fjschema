@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """Compare CPU microseconds per validation across one or more cycle_benchmark builds."""
 import json
 from pathlib import Path

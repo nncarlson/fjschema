@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 ! Optional adapter for validating a component's parameter list in place.
 module parameter_list_schema_adapter
 

@@ -1,3 +1,5 @@
+! SPDX-License-Identifier: MIT
+
 ! Numeric comparisons and owned JSON values for equality assertions.
 module fjschema_operands
   use iso_fortran_env, only: int64, real64
