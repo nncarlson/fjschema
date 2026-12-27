@@ -14,16 +14,10 @@
 
 ## Initial release scope and testing
 
-- [ ] Write a Draft 2020-12 meta-schema for the supported subset. Verify
-  that the library can compile it and that it validates itself. Compare
-  its results with the compiler's structural checks on valid and malformed
-  schemas. Keep compilation independent of a meta-schema validation pass.
-
-  Document exclusions explicitly alongside the meta-schema. List unsupported
-  keywords, restrictions such as integer-valued `multipleOf` divisors,
-  numeric and URI limitations, and the rejection of unknown keywords.
-  Identify checks that require compilation, such as resolving references
-  and detecting conflicting resource identities.
+- [x] Provide a [Draft 2020-12 meta-schema](meta-schema.json) for the
+  supported subset. The [regression test](test/meta_schema.py) checks
+  self-validation, compares structural acceptance with independent
+  compilation and exercises the documented limits of the subset.
 
 - [ ] Decide whether to include `pattern` in the initial release. It is the
   only unsupported validation keyword in the [Truchas samples](README.md#truchas-integration-tests).
@@ -91,10 +85,10 @@
   from the expired stack frame of `compile_node` after `it%at_end()`.
   Valgrind reports no errors with `-g` alone or `-g -O4`.
 
-- [ ] Reduce the NAG procedure-check failure to a standalone compiler test.
+- [x] Follow up separately on the NAG procedure-check failure.
 
-- [ ] Recheck Intel 2026.3 uninitialized reads during real-number conversion
-  under Valgrind with external fYAJL (`lifetime` and `parameters` tests).
+- [x] Confirm the Intel 2026.3 Valgrind warning during real-number conversion
+  with external fYAJL. Leave any workaround to fYAJL.
 
 ## Deferred validation keywords
 

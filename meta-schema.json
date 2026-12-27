@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "fJSchema supported subset of JSON Schema Draft 2020-12",
+  "description": "Structural checks only. Compile the schema to check URI and anchor syntax, resource identities and reference targets.",
+  "$ref": "#/$defs/schema",
+  "$defs": {
+    "schema": {
+      "type": ["object", "boolean"],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": { "const": "https://json-schema.org/draft/2020-12/schema" },
+        "$id": { "type": "string" },
+        "$ref": { "type": "string" },
+        "$anchor": { "type": "string", "minLength": 1 },
+        "$defs": { "$ref": "#/$defs/schemaMap" },
+        "$comment": { "type": "string" },
+
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "default": true,
+        "examples": { "type": "array" },
+        "deprecated": { "type": "boolean" },
+        "readOnly": { "type": "boolean" },
+        "writeOnly": { "type": "boolean" },
+
+        "type": {
+          "anyOf": [
+            { "$ref": "#/$defs/typeName" },
+            {
+              "type": "array",
+              "items": { "$ref": "#/$defs/typeName" },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          ]
+        },
+        "const": true,
+        "enum": { "type": "array" },
+
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "exclusiveMinimum": { "type": "number" },
+        "exclusiveMaximum": { "type": "number" },
+        "multipleOf": { "type": "integer", "minimum": 1 },
+
+        "minLength": { "$ref": "#/$defs/count" },
+        "maxLength": { "$ref": "#/$defs/count" },
+
+        "properties": { "$ref": "#/$defs/schemaMap" },
+        "additionalProperties": { "$ref": "#/$defs/subschema" },
+        "propertyNames": { "$ref": "#/$defs/subschema" },
+        "minProperties": { "$ref": "#/$defs/count" },
+        "maxProperties": { "$ref": "#/$defs/count" },
+        "required": { "$ref": "#/$defs/names" },
+        "dependentRequired": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/names" }
+        },
+        "dependentSchemas": { "$ref": "#/$defs/schemaMap" },
+
+        "prefixItems": { "$ref": "#/$defs/schemaArray" },
+        "items": { "$ref": "#/$defs/subschema" },
+        "contains": { "$ref": "#/$defs/subschema" },
+        "minContains": { "$ref": "#/$defs/count" },
+        "maxContains": { "$ref": "#/$defs/count" },
+        "minItems": { "$ref": "#/$defs/count" },
+        "maxItems": { "$ref": "#/$defs/count" },
+        "uniqueItems": { "type": "boolean" },
+
+        "allOf": { "$ref": "#/$defs/schemaArray" },
+        "anyOf": { "$ref": "#/$defs/schemaArray" },
+        "oneOf": { "$ref": "#/$defs/schemaArray" },
+        "not": { "$ref": "#/$defs/subschema" },
+        "if": { "$ref": "#/$defs/subschema" },
+        "then": { "$ref": "#/$defs/subschema" },
+        "else": { "$ref": "#/$defs/subschema" }
+      }
+    },
+    "subschema": {
+      "$comment": "Only a resource root can declare the dialect. A nested resource starts with its own $id.",
+      "$ref": "#/$defs/schema",
+      "dependentRequired": { "$schema": ["$id"] }
+    },
+    "schemaMap": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/subschema" }
+    },
+    "schemaArray": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/subschema" },
+      "minItems": 1
+    },
+    "typeName": {
+      "enum": ["array", "boolean", "integer", "null", "number", "object", "string"]
+    },
+    "count": { "type": "integer", "minimum": 0 },
+    "names": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    }
+  }
+}

@@ -176,7 +176,9 @@ select any compiled schema, including a property or prefix item. Use
 `~0` for a tilde, `~1` for a slash within a name and URI percent escapes
 for bytes such as spaces. A missing target or a pointer into ordinary
 data fails compilation. A named fragment such as `#positive` selects a schema
-with `"$anchor": "positive"` within the same resource.
+with `"$anchor": "positive"` within the same resource. Anchor names start
+with an ASCII letter or underscore. Subsequent characters may also be
+digits, dots or hyphens.
 
 Recursive references can descend into members and elements. A reference
 loop at the same instance location produces a runtime diagnostic when
@@ -189,6 +191,7 @@ A document's retrieval URI supplies its initial base. A root `$id` establishes
 a canonical URI and the retrieval URI remains usable as an alias. A nested
 `$id` starts an embedded resource. Relative references use the nearest
 resource's base, and a fragment such as `#` refers to that resource's root.
+An `$id` may have an empty fragment (`#`) but no nonempty fragment.
 Duplicate resource identifiers and duplicate anchors in a resource are errors.
 
 The validator never fetches URIs over the network. Register documents
@@ -273,6 +276,7 @@ the CLI tests with Python 3, use fpm to pass the executable to each driver.
 
 ```sh
 fpm run --runner "python3 test/check.py"
+fpm run --runner "python3 test/meta_schema.py"
 fpm run --runner "python3 test/mesh.py"
 fpm run --runner "python3 test/vof.py"
 fpm run --runner "python3 test/sample_schemas.py"
@@ -317,6 +321,29 @@ An existing `fYAJL::fyajl` target takes precedence in all modes.
 - `SYSTEM` requires an installed package. Set `CMAKE_PREFIX_PATH` to its
   installation prefix if necessary.
 - `FETCH` builds the pinned release from source.
+
+## Checking a schema
+
+Use the supplied [meta-schema](meta-schema.json) to check whether a
+schema uses the supported keywords and gives them values of the right
+form. From the source directory, run
+
+```sh
+build/local/fjschema meta-schema.json build/local/rule.json
+```
+
+The second file is the schema you want to check. For example, the check
+rejects `{"multipleOf":0.5}` because fJSchema supports only positive
+integer divisors. It also rejects unknown keywords in nested schemas.
+Property names and literal data remain unrestricted. For example,
+`{"pattern":"x"}` fails this check, while `{"properties":{"pattern":true}}`
+and `{"const":{"pattern":"x"}}` pass.
+
+This check is optional. The compiler checks schemas independently and
+also verifies URI and anchor syntax, detects conflicting resource
+identifiers and resolves references. For example,
+`{"$ref":"#/$defs/missing"}` passes the structural check but fails
+compilation because the target is missing.
 
 ## Library
 
@@ -391,7 +418,9 @@ containing object. Other child failures point to the offending member or
 zero-based array position.
 
 The dialect defaults to https://json-schema.org/draft/2020-12/schema and only
-that exact declaration is accepted. The compiler checks the form of
+that exact declaration is accepted. Only a resource root may declare
+`$schema`, so a nested schema that declares it must have its own `$id`.
+The compiler checks the form of
 metadata and comments, then discards them.
 
 | Keywords | Accepted value |
