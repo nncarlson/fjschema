@@ -19,10 +19,8 @@
   self-validation, compares structural acceptance with independent
   compilation and exercises the documented limits of the subset.
 
-- [ ] Decide whether to include `pattern` in the initial release. It is the
-  only unsupported validation keyword in the [Truchas samples](README.md#truchas-integration-tests).
-  It blocks nine of the 30 roots, directly or through dependencies.
-  Assess regex semantics and dependency costs before choosing a backend.
+- [x] Support [`pattern`](README.md#string-patterns) with required PCRE2.
+  All 30 Truchas roots compile. The meta-schema checks anchor spelling.
 
 - [ ] Establish and document supported compiler versions. Before the
   fYAJL migration, GCC 12.3 lacked the IEEE modes interfaces, GCC 14.2

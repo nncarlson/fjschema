@@ -11,12 +11,6 @@ from urllib.parse import urldefrag, urljoin
 samples = Path(__file__).resolve().parents[1] / "sample-schemas"
 documents = {path.name: json.loads(path.read_text()) for path in samples.glob("*.schema.json")}
 
-# These roots contain pattern or depend on a schema that does.
-blocked = {
-    "flow_2d", "flow_thermal_2d", "flow_thermal_solver", "material", "materials",
-    "probes", "thermal_2d", "thermal_preconditioner", "thermal_solver",
-}
-
 
 def references(value):
     # In these particular samples every $ref occurs in a schema and there
@@ -60,11 +54,19 @@ with tempfile.TemporaryDirectory() as tmp:
         for name, uri in dependencies(root).items():
             command.extend(["--register", uri, samples / name])
         run = subprocess.run([*command, samples / root, instance], capture_output=True, text=True, timeout=15)
-        if root.split(".")[0] in blocked:
-            if run.returncode != 2 or not run.stderr.startswith("unsupported/keyword ") or '/pattern ' not in run.stderr:
-                raise AssertionError((root, run.stderr))
-        elif run.returncode in (0, 1):
-            compiled += 1
-        else:
+        if run.returncode not in (0, 1):
             raise AssertionError((root, run.stderr))
-    print(f"{compiled} roots compiled, {len(documents) - compiled} blocked by pattern")
+        compiled += 1
+    print(f"{compiled} roots compiled")
+
+    def validate(root, data, status, *markers):
+        instance.write_text(json.dumps(data))
+        run = subprocess.run([sys.argv[1], samples / root, instance], capture_output=True, text=True, timeout=15)
+        if run.returncode != status or any(marker not in run.stderr for marker in markers):
+            raise AssertionError((root, data, run.stderr))
+
+    thermal = "thermal_preconditioner.schema.json"
+    validate(thermal, {"method": "SSor", "params": {}}, 0)
+    validate(thermal, {"method": "BoOmEr", "params": {}}, 1, "invalid/required", "num-cycles")
+    probe = {"cell-id": 1, "fields": ["temperature"]}
+    validate("probes.schema.json", {"a/b": probe}, 1, "invalid/pattern", "#/propertyNames/pattern ", "#/a~1b\n")

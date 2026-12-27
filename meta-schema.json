@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "fJSchema supported subset of JSON Schema Draft 2020-12",
-  "description": "Structural checks only. Compile the schema to check URI and anchor syntax, resource identities and reference targets.",
+  "description": "Structural checks only. Compile the schema to check URI and pattern syntax, resource identities and reference targets.",
   "$ref": "#/$defs/schema",
   "$defs": {
     "schema": {
@@ -11,7 +11,7 @@
         "$schema": { "const": "https://json-schema.org/draft/2020-12/schema" },
         "$id": { "type": "string" },
         "$ref": { "type": "string" },
-        "$anchor": { "type": "string", "minLength": 1 },
+        "$anchor": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$" },
         "$defs": { "$ref": "#/$defs/schemaMap" },
         "$comment": { "type": "string" },
 
@@ -43,6 +43,7 @@
         "exclusiveMaximum": { "type": "number" },
         "multipleOf": { "type": "integer", "minimum": 1 },
 
+        "pattern": { "type": "string" },
         "minLength": { "$ref": "#/$defs/count" },
         "maxLength": { "$ref": "#/$defs/count" },
 

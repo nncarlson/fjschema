@@ -34,11 +34,13 @@ with tempfile.TemporaryDirectory() as directory:
     composition = ("allOf", "anyOf", "oneOf", "not", "if-then-else")
     deferred = {"patternProperties"}
     deferred_groups = {
-        ("propertyNames", "propertyNames validation with pattern"),
+        # PCRE2 spells the Unicode general category Letter as L (tested below).
+        ("pattern", "pattern with Unicode property escape requires unicode mode"),
+        ("pattern", "pattern with Unicode property escape"),
         ("not", "collect annotations inside a 'not', even if collection is disabled"),
     }
     resources = ("ref", "id", "anchor")
-    scalar = ("boolean_schema", "type", "minimum", "maximum", "multipleOf", "const", "enum", "minLength", "maxLength")
+    scalar = ("boolean_schema", "type", "minimum", "maximum", "multipleOf", "const", "enum", "minLength", "maxLength", "pattern")
     for name in (*scalar, *resources, *containers, *composition):
         fixture = Path(__file__).parent / "official" / (name + ".json")
         for group in json.loads(fixture.read_text())["tests"]:
@@ -252,7 +254,47 @@ with tempfile.TemporaryDirectory() as directory:
 
     # Validate the name as a string, independently of the member value.
     check('{"propertyNames":[]}', '{}', 2, 'schema/form', '/propertyNames')
-    check('{"propertyNames":{"pattern":"a"}}', '{}', 2, 'unsupported/keyword', '/propertyNames/pattern')
+    # Patterns search decoded UTF-8 strings, including names and embedded NULs.
+    for pattern, good, bad in [
+        ("foo", "xfoox", "FOO"), ("(?i)^foo$", "FOO", "foo\n"),
+        ("^.$", "\r", "\n"), ("(?m)^abc$", "abc\n", "abc\r\n"),
+        (r"^\u{61}$", "a", "u" * 61), (r"^\u{1F600}$", "😀", "x"),
+        ("^.$", "é", "éx"), ("x ", "x ", "x"), ("^$", "", " "),
+        ("^a\0b$", "a\0b", "a\0c"), (r"^\u00e9$", "é", "e"),
+        ("^([a-z]+):([0-9]+)$", "abc:123", "abc:"),
+    ]:
+        rule = json.dumps({"pattern": pattern})
+        check(rule, json.dumps(good), 0)
+        check(rule, json.dumps(bad), 1, "invalid/pattern", "/pattern")
+    letters = json.dumps({"type": "string", "pattern": r"^\p{L}+$"})
+    for text in ("Hello", "π", "πλ"):
+        check(letters, json.dumps(text), 0)
+    check(letters, '"123"', 1, "invalid/pattern", "/pattern")
+    check('{"pattern":""}', '""', 0)
+    check('{"pattern":"a*"}', '"b"', 0)
+    check('{"pattern":"x"}', '42', 0)
+    check('{"pattern":"x","minLength":2}', '"x"', 1, 'invalid/minLength', '/minLength')
+    check('{"pattern":"x","minLength":2}', '"aa"', 1, 'invalid/pattern', '/pattern')
+    check('{"pattern":null}', 'null', 2, 'schema/pattern', '/pattern')
+    check('{"pattern":"["}', 'null', 2, 'schema/pattern', '/pattern')
+    check(json.dumps({"pattern": r"\C"}), 'null', 2, 'schema/pattern', '/pattern')
+    for pattern in ["a" * 65537, "(" * 251 + ")" * 251]:
+        check(json.dumps({"pattern": pattern}), "null", 2, "unsupported/pattern", "/pattern")
+
+    # Backtracking exhaustion cannot be treated as a mismatch, even under negation.
+    expensive = {"pattern": "^(a+)+$"}
+    subject = "a" * 50 + "b"
+    for rule, path in [(expensive, ""), ({"if": expensive, "else": True}, "/if"), ({"not": expensive}, "/not"),
+                       ({"anyOf": [True, expensive]}, "/anyOf/1"),
+                       ({"oneOf": [True, expensive]}, "/oneOf/1")]:
+        check(json.dumps(rule), json.dumps(subject), 2, "runtime/pattern", path + "/pattern")
+    check(json.dumps({"contains": expensive}), json.dumps([subject]), 2, "runtime/pattern", "/contains/pattern")
+
+    # Move the first child through multiple reallocations of the schema graph.
+    wide = {"prefixItems": [{"pattern": "^yes$"}] + [True] * 32}
+    check(json.dumps(wide), '["yes"]', 0)
+    check(json.dumps(wide), '["no"]', 1, "invalid/pattern", "/prefixItems/0/pattern", "/0")
+
     check('{"propertyNames":{"$ref":"#/missing"}}', '{}', 2, 'reference/unresolved', '/propertyNames/$ref')
     check('{"propertyNames":{"minLength":1}}', '{"":1}', 1, 'invalid/minLength', '/propertyNames/minLength', '/')
     check('{"propertyNames":{"const":"a "}}', '{"a":"a "}', 1, 'invalid/const', '/propertyNames/const', '/a')

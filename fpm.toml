@@ -3,9 +3,6 @@ version = "VERSION"
 license = "MIT"
 description = "Fortran library and command-line validator for a subset of JSON Schema Draft 2020-12"
 
-[build]
-auto-tests = false
-
 [install]
 library = true
 
@@ -13,11 +10,17 @@ library = true
 fyajl = { git = "https://github.com/nncarlson/fyajl.git", tag = "v2.1.1" }
 
 [features]
+# fpm 0.13 passes NAG link entries through -Wl, without adding -l.
+# Only one build table can be active, so each variant sets auto-tests.
+pcre2.gfortran.build = { auto-tests = false, link = ["pcre2-8"] }
+pcre2.ifx.build = { auto-tests = false, link = ["pcre2-8"] }
+pcre2.flang.build = { auto-tests = false, link = ["pcre2-8"] }
+pcre2.nagfor.build = { auto-tests = false, link = ["-lpcre2-8"] }
 workarounds.ifx.preprocess.cpp.macros = ["INTEL_BUG20261219"]
 workarounds.flang.preprocess.cpp.macros = ["FLANG_ISSUE237012", "FLANG_BUG20261222B"]
 
 [profiles]
-default = ["workarounds"]
+default = ["workarounds", "pcre2"]
 
 [[test]]
 name = "lifetime"

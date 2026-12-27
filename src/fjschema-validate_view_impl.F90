@@ -425,17 +425,36 @@ contains
                 'Value is outside enumeration')
         end if
         if (allocated(result%error)) return
-        if (allocated(node%string_length)) then
-          select type (v => value)
-          class is (string_view)
-            call check_size(node%string_length, code_points(v%value), 'Length', &
-                source, node%pointer, path, result)
-          end select
-        end if
+        if (allocated(node%string)) call check_string(node%string, value, source, node%pointer, path, result)
       end associate
     end associate
 
   end subroutine check_assertions
+
+  subroutine check_string(rules, value, source, location, path, result)
+    type(string_rules), intent(in) :: rules
+    class(instance_view), intent(in) :: value
+    character(*), intent(in) :: source, location, path
+    type(evaluation_result), intent(inout) :: result
+    character(:), allocatable :: detail
+
+    select type (value)
+    class is (string_view)
+      if (allocated(rules%limits%lower) .or. allocated(rules%limits%upper)) then
+        call check_size(rules%limits, code_points(value%value), 'Length', source, location, path, result)
+        if (allocated(result%error)) return
+      end if
+      if (.not.allocated(rules%pattern)) return
+      if (rules%pattern%matches(value%value, detail)) return
+      if (allocated(detail)) then
+        result%error = diagnostic('runtime', 'pattern', source, location//'/pattern', path, detail)
+      else
+        result%error = diagnostic('invalid', 'pattern', source, location//'/pattern', path, &
+            'String does not match pattern')
+      end if
+    end select
+  end subroutine check_string
+
 
   ! Helper function for check_assertions. Determine whether the instance
   ! value satisfies the "type" assertion. An integer also satisfies "number",

@@ -1,0 +1,9 @@
+name = "fjschema-consumer"
+
+[dependencies]
+fjschema = { path = "../.." }
+
+[[executable]]
+name = "consumer"
+source-dir = "app"
+main = "main.F90"

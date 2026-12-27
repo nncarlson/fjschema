@@ -5,6 +5,7 @@
 ! any instance data or changing the compiled rules.
 module fjschema
 
+  use fjschema_pattern, only: compiled_pattern
   use fjschema_json, only: json_value
   use fjschema_instance, only: instance_view, number
   use fjschema_paths, only: member_name
@@ -89,6 +90,11 @@ module fjschema
   ! Each limit is allocated only when its keyword is present.
   type size_rules
     type(number), allocatable :: lower, upper
+  end type
+
+  type string_rules
+    type(size_rules) :: limits
+    type(compiled_pattern), allocatable :: pattern
   end type
 
   ! Both "properties" and "dependentSchemas" map names(j) to children(j).
@@ -191,8 +197,8 @@ module fjschema
     ! Numeric assertions
     type(numeric_rules), allocatable :: numeric
 
-    ! Length assertions apply only to string instances.
-    type(size_rules), allocatable :: string_length
+    ! String assertions
+    type(string_rules), allocatable :: string
 
     ! Equality assertions on arbitrary JSON values
     type(operand), allocatable :: constant, choices  ! "const" and "enum"

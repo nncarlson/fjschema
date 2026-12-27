@@ -6,6 +6,8 @@ program lifetime
 
   ! Use local variables so that the tests exercise cleanup on scope exit.
   call schema_lifetime()
+  call uncompiled_pattern()
+  call pattern_lifetime()
   call document_lifetime()
   call long_array()
 
@@ -142,6 +144,49 @@ contains
 
     call json_from_string(text, document, errmsg)
     if (allocated(errmsg)) error stop errmsg
+  end subroutine
+
+  subroutine uncompiled_pattern()
+    use fjschema_pattern, only: compiled_pattern, pattern_ok, pattern_syntax_error
+    type(compiled_pattern) :: pattern
+    character(:), allocatable :: error
+    integer :: stat
+
+    if (pattern%matches('abc', error)) error stop 63
+    if (.not.allocated(error)) error stop 64
+    call pattern%compile('abc', stat, error)
+    if (stat /= pattern_ok) error stop 65
+    call pattern%compile('[', stat, error)
+    if (stat /= pattern_syntax_error) error stop 66
+    if (pattern%matches('abc', error)) error stop 67
+    if (.not.allocated(error)) error stop 68
+  end subroutine
+
+  subroutine pattern_lifetime()
+    type(schema_registry) :: registry
+    type(compiled_schema) :: original, copy
+    type(compiled_schema), allocatable :: sourced
+    type(json_document) :: doc
+    type(validation_result) :: result
+    character(:), allocatable :: error
+
+    call registry%register('rule', '{"pattern":"^a+$"}', error)
+    if (allocated(error)) error stop error
+    call registry%register('bad', '{"pattern":"["}', error)
+    if (.not.allocated(error)) error stop 60
+    call original%from_registry(registry, 'rule', error)
+    if (allocated(error)) error stop error
+    copy = original
+    allocate(sourced, source=original)
+    call parse('false', doc)
+    call original%compile(doc, error)
+    if (allocated(error)) error stop error
+    call parse('"aaa"', doc)
+    call copy%validate(doc, result)
+    if (.not.result%valid()) error stop 61
+    call parse('"aaab"', doc)
+    call sourced%validate(doc, result)
+    if (result%valid() .or. result%failed()) error stop 62
   end subroutine
 
   subroutine document_lifetime()

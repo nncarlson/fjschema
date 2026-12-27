@@ -13,7 +13,18 @@ if(BUILD_TESTING AND FJSCHEMA_TEST_PARAMETER_LIST)
 endif()
 include(cmake/FetchFYAJL.cmake)
 
-add_library(fjschema src/fjschema_json.F90 src/schema_file.c src/fjschema_uri.F90
+if(NOT TARGET PCRE2::8BIT)
+  find_package(PCRE2 10.33 CONFIG QUIET COMPONENTS 8BIT)
+endif()
+if(TARGET PCRE2::8BIT)
+  set(FJSCHEMA_PCRE2_TARGET PCRE2::8BIT)
+else()
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(FJSCHEMA_PCRE2 REQUIRED IMPORTED_TARGET libpcre2-8>=10.33)
+  set(FJSCHEMA_PCRE2_TARGET PkgConfig::FJSCHEMA_PCRE2)
+endif()
+
+add_library(fjschema src/fjschema_pattern.F90 src/pattern.c src/fjschema_json.F90 src/schema_file.c src/fjschema_uri.F90
   src/fjschema_paths.F90 src/fjschema_instance.F90 src/fjschema_json_instance.F90 src/fjschema_operands.F90 src/fjschema.F90
   src/fjschema-compile_impl.F90 src/fjschema-compile_node_impl.F90 src/fjschema-validate_view_impl.F90)
 
@@ -30,7 +41,7 @@ elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "LLVMFlang")
   endif()
 endif()
 
-target_link_libraries(fjschema PUBLIC fYAJL::fyajl)
+target_link_libraries(fjschema PUBLIC fYAJL::fyajl PRIVATE ${FJSCHEMA_PCRE2_TARGET})
 target_include_directories(fjschema PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
 add_executable(fjschema_cli app/fjschema.F90)
 set_target_properties(fjschema_cli PROPERTIES OUTPUT_NAME fjschema)

@@ -9,6 +9,7 @@ submodule (fjschema:compile_impl) compile_node_impl
   use ieee_arithmetic, only: ieee_is_finite
   use fjschema_json, only: json_value, json_string, json_boolean, json_object, json_object_iterator, &
       json_array, json_array_iterator
+  use fjschema_pattern, only: pattern_ok, pattern_syntax_error, pattern_limit_exceeded
   use fjschema_json_instance, only: dom_views
   use fjschema_paths, only: token, index_token, lookup
   use fjschema_uri, only: anchor_name
@@ -152,9 +153,9 @@ contains
         case ('multipleOf!')
           if (.not.allocated(node%numeric)) allocate(node%numeric)
           call compile_divisor(it%value(), node%numeric, source, path, errmsg)
-        case ('minLength!', 'maxLength!')
-          if (.not.allocated(node%string_length)) allocate(node%string_length)
-          call compile_limit(it%value(), node%string_length, key, source, path, errmsg)
+        case ('pattern!', 'minLength!', 'maxLength!')
+          if (.not.allocated(node%string)) allocate(node%string)
+          call compile_string(it%value(), node%string, key, source, path, errmsg)
         case ('dependentSchemas!')
           allocate(node%dependent_schemas)
           call compile_schema_map(it%value(), node%dependent_schemas, builder, key, source, path, errmsg)
@@ -294,6 +295,38 @@ contains
     end if
     errmsg = compilation_error('schema/multipleOf', source, path, 'Expected a positive number')
   end subroutine compile_divisor
+
+
+  subroutine compile_string(value, rules, key, source, path, errmsg)
+    class(json_value), intent(in) :: value
+    type(string_rules), intent(inout) :: rules
+    character(*), intent(in) :: key, source, path
+    character(:), allocatable, intent(out) :: errmsg
+    character(:), allocatable :: detail
+    integer :: stat
+
+    if (key /= 'pattern') then
+      call compile_limit(value, rules%limits, key, source, path, errmsg)
+      return
+    end if
+    select type (value)
+    type is (json_string)
+      allocate(rules%pattern)
+      call rules%pattern%compile(value%value, stat, detail)
+      select case (stat)
+      case (pattern_ok)
+        return
+      case (pattern_syntax_error)
+        errmsg = compilation_error('schema/pattern', source, path, detail)
+      case (pattern_limit_exceeded)
+        errmsg = compilation_error('unsupported/pattern', source, path, detail)
+      case default
+        errmsg = compilation_error('runtime/pattern', source, path, detail)
+      end select
+    class default
+      errmsg = compilation_error('schema/pattern', source, path, 'Expected a pattern string')
+    end select
+  end subroutine compile_string
 
 
   subroutine compile_limit(value, limits, key, source, path, errmsg)

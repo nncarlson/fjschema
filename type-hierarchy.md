@@ -38,7 +38,9 @@ compiled_schema                         (public)
 │       │   ├── present(4) : logical
 │       │   ├── bound(4)   : number
 │       │   └── divisor    : integer_factors [allocatable]
-│       ├── string_length : size_rules  [allocatable]
+│       ├── string       : string_rules [allocatable]
+│       │   ├── limits  : size_rules
+│       │   └── pattern : compiled_pattern [allocatable]
 │       ├── constant     : operand      [allocatable]
 │       ├── choices      : operand      [allocatable]
 │       ├── object       : object_rules [allocatable]
@@ -101,6 +103,11 @@ validation_result                       (public)
 All deferred-length character components are allocatable. `diagnostic` is
 private to validation. The `pointer` component holds the node's JSON Pointer
 within its source document.
+
+The [compiled pattern](src/fjschema_pattern.F90) owns an allocatable
+array of serialized PCRE2 bytes. Graph copies and sourced allocation
+copy those bytes independently. A search decodes a private temporary
+and releases it before returning. No C pointer persists in the graph.
 
 ### Resources and documents
 

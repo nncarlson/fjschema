@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory() as directory:
         "deprecated": False, "readOnly": True, "writeOnly": False,
         "type": ["array", "boolean", "integer", "null", "number", "object", "string"],
         "enum": [], "const": example, "multipleOf": 2.0, "minimum": -1.5, "maximum": 1,
-        "exclusiveMinimum": 0, "exclusiveMaximum": 1, "minLength": 0, "maxLength": 2.0,
+        "exclusiveMinimum": 0, "exclusiveMaximum": 1, "pattern": "x", "minLength": 0, "maxLength": 2.0,
         "properties": {"pattern": True}, "additionalProperties": False, "propertyNames": {},
         "required": ["", " "], "dependentRequired": {"x": []}, "dependentSchemas": {"x": {}},
         "minProperties": 0, "maxProperties": 1, "prefixItems": [True, True], "items": {},
@@ -64,18 +64,18 @@ with tempfile.TemporaryDirectory() as directory:
                   {"minContains": 2, "else": False}, {"items": {"$schema": dialect, "$id": "child"}}):
         check(value)
 
-    for value in (None, [], 1, "object", {"pattern": ""}, {"type ": "null"}, {"type": "any"},
+    for value in (None, [], 1, "object", {"patternProperties": {}}, {"type ": "null"}, {"type": "any"},
                   {"type": []}, {"type": ["number", "number"]}, {"type": ["string "]},
                   {"multipleOf": 0}, {"multipleOf": 0.5}, {"minItems": -1}, {"maxLength": 0.5},
                   {"required": ["x", "x"]}, {"dependentRequired": {"x": [1]}}, {"prefixItems": []},
-                  {"allOf": []}, {"then": {"items": 42}}, {"properties": {"x": {"pattern": "x"}}},
-                  {"$anchor": ""}, {"$schema": "other"}, {"items": {"$schema": dialect}},
+                  {"allOf": []}, {"then": {"items": 42}}, {"properties": {"x": {"pattern": 2}}},
+                  {"$anchor": ""}, {"$anchor": "1name"}, {"$anchor": "x\n"}, {"$schema": "other"}, {"items": {"$schema": dialect}},
                   {"$id": "root", "$defs": {"x": {"$schema": dialect}}},
                   {"anyOf": [True, {"$schema": dialect}]}):
         check(value, valid=False)
 
     # These pass the structural check. Only compilation checks names and links.
-    check({"$anchor": "1name"}, compiler_error="schema/anchor")
+    check({"pattern": "["}, compiler_error="schema/pattern")
     check({"$id": "bad#fragment"}, compiler_error="schema/id")
     check({"$ref": "#/$defs/missing"}, compiler_error="reference/unresolved")
     check({"$defs": {"a": {"$id": "x"}, "b": {"$id": "x"}}}, compiler_error="reference/duplicate")

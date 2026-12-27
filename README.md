@@ -15,6 +15,7 @@ Draft 2020-12 keywords. All applicable assertions must pass.
 - `minLength` and `maxLength` count Unicode code points in decoded strings.
   For example, `"\u00e9"` counts as one and `"e\u0301"` counts as two.
   Trailing spaces count. Other JSON types pass these assertions.
+- [`pattern`](#string-patterns) searches a string for a regular expression.
 - `const` accepts any JSON value. Equality compares objects by member name
   and value, arrays in order and decoded strings exactly. Booleans are
   distinct from numbers.
@@ -41,6 +42,44 @@ even beyond 2^53. They operate on the DOM's int64 and real64 values.
 Integer divisibility is exact for the stored values, even for integral
 reals outside the int64 range. Decimal rounding during parsing can affect
 equality, bounds and divisibility.
+
+## String patterns
+
+`pattern` searches anywhere in a string. Use anchors to require a whole
+string match. For example, this schema accepts `probe_1` and rejects
+`1probe` and `probe 1`.
+
+```json
+{"type":"string","pattern":"^[A-Za-z_][A-Za-z0-9_-]*$"}
+```
+
+Omit `type` to leave nonstrings unconstrained. An empty pattern matches
+every string. A pattern is a JSON string, so write `"\\d+"` to search for
+one or more digits. To check object keys, put the pattern in a
+`propertyNames` subschema.
+
+fJSchema uses the 8-bit PCRE2 library in UTF-8 mode. The default newline
+is LF, regardless of the library build. By default, a dot matches one
+Unicode code point other than LF, including CR. In multiline mode the
+CR of a CRLF pair is part of the preceding line. Outside multiline mode
+`$` requires the end of the string, even after a final newline.
+
+PCRE2 and ECMAScript differ in whitespace, line terminators and Unicode
+property names. Use `\p{L}` for a Unicode letter. By default, `\d` and
+`\w` use ASCII classes. Both four-digit and braced Unicode escapes are
+supported. For example, the JSON patterns `"\\u0061"` and `"\\u{61}"`
+both match `a`. The single-byte escape `\C` is disabled. PCRE2 extensions
+such as `(?i)` for case-insensitive matching may be incompatible with
+other validators. `patternProperties` remains unsupported.
+
+Compilation checks syntax (`schema/pattern`) and limits the decoded pattern
+to 65,536 UTF-8 bytes and 250 levels of parentheses (`unsupported/pattern`).
+PCRE2 can also reject expressions whose compiled representation is too large.
+Each search uses a match limit of 1,000,000, a backtracking depth limit
+of 1,000 and up to 8 MiB of backtracking heap storage. These limits do
+not set a wall-clock timeout. Exceeding a matching limit produces a
+`runtime/pattern` failure, distinct from an ordinary `invalid/pattern`
+mismatch, including inside `not` and other applicators.
 
 ## Array containment
 
@@ -258,9 +297,19 @@ path check and Fortran OPEN are separate operations.
 ## Build and run
 
 Both fpm and CMake build the Fortran library and the `fjschema` command.
-The filesystem helper requires a C compiler and POSIX `realpath` and `stat`.
+Both require a C compiler, POSIX `realpath` and `stat`, and the development
+headers and 8-bit library for PCRE2 10.33 or later with Unicode support.
+CMake first uses an existing `PCRE2::8BIT` target, then looks for the
+PCRE2 CMake package and finally tries `pkg-config` with `libpcre2-8`.
+Compiling a pattern without Unicode support reports `runtime/pattern` even
+when the pattern itself is valid.
 
 ### fpm
+
+The fpm manifest supports `gfortran`, `nagfor`, `ifx` and `flang`.
+It selects the PCRE2 link option by compiler because fpm 0.13 handles
+NAG linker arguments differently. Make sure `pcre2.h` and `-lpcre2-8`
+are on the compiler and linker search paths.
 
 From the project root, run the following commands with fpm 0.13.0.
 The first build fetches fYAJL v2.1.1 from GitHub.
@@ -290,6 +339,10 @@ add a relative path to that project's `fpm.toml`.
 [dependencies]
 fjschema = { path = "../json-schema" }
 ```
+
+Run `fpm run` in [test/fpm-consumer](test/fpm-consumer) to check that
+a separate application can compile and match a pattern with only
+fJSchema listed as a dependency.
 
 ### CMake
 
@@ -336,8 +389,9 @@ The second file is the schema you want to check. For example, the check
 rejects `{"multipleOf":0.5}` because fJSchema supports only positive
 integer divisors. It also rejects unknown keywords in nested schemas.
 Property names and literal data remain unrestricted. For example,
-`{"pattern":"x"}` fails this check, while `{"properties":{"pattern":true}}`
-and `{"const":{"pattern":"x"}}` pass.
+`{"patternProperties":{}}` fails this check, while a property named
+`patternProperties` is allowed. The meta-schema checks that `pattern`
+is a string. The compiler checks its regular expression syntax.
 
 This check is optional. The compiler checks schemas independently and
 also verifies URI and anchor syntax, detects conflicting resource
@@ -569,15 +623,10 @@ obtained by resolving references against the referring documents' `$id`
 values. Matching a URI's filename to a sample file is specific to this test.
 The library itself never searches by filename.
 
-Five `propertyNames` rules appear across four files. The rules in
-`materials.schema.json` and `material_properties.schema.json` use supported
-keywords. Both rules in `material.schema.json` and the one in
-`probes.schema.json` rely on `pattern`, directly or via a reference.
-The remaining three uses of `pattern` are in `thermal_preconditioner.schema.json`.
-This is the only unsupported validation keyword in the collection. With
-the registrations above, 21 roots compile and nine encounter `pattern`
-directly or in a dependency. The compilation test uses a placeholder input
-and accepts either validation outcome after successful compilation.
+All 30 roots compile with the registrations above. The six regular
+expressions in the collection constrain property names and preconditioner
+methods. The compilation test uses a placeholder input and accepts either
+validation outcome after successful compilation.
 
 These samples were generated to document individual Truchas components.
 The [VOF integration test](test/vof.py) validates a complete input
@@ -608,11 +657,13 @@ Test Suite fixtures retain their [own MIT notice](test/official/LICENSE).
 
 - The internal JSON reader in `src/fjschema_json.F90` originated in fjson
   at 50f10e8c69a4cd727bb6796f25821e0b049576a0.
-- test/official contains the boolean, type, numeric bound, multipleOf, string length, equality,
+- test/official contains the boolean, type, numeric bound, multipleOf, string length, pattern, equality,
   object, array, composition, conditional, reference, id and anchor fixtures selected from
   json-schema-org/JSON-Schema-Test-Suite, validation/tests at
   b529d5fbf5e200f4723c3a7f895ca1e8aeb07572, with its license.
   The test driver skips groups limited to earlier drafts and reports
-  groups requiring unsupported keywords. It also checks the Truchas
+  groups requiring unsupported features. Two pattern groups use
+  `\p{Letter}`, which PCRE2 10.47 rejects. Separate tests exercise the
+  equivalent `\p{L}` spelling. The driver also checks the Truchas
   output schedule, material regions and volume tracking schemas with their
   original `$id` values.
