@@ -364,6 +364,64 @@ at the first failure. Exit codes are 0 for success, 1 for an invalid instance
 and 2 for a read, compilation or runtime error. The DOM stream reader accepts comments
 and rejects duplicate keys.
 
+### Installing with CMake
+
+A standalone build produces a shared library by default. Configure with
+`-DBUILD_SHARED_LIBS=OFF` for a static library. To install the build above,
+run
+
+```sh
+cmake --install build/local --prefix "$HOME/local"
+```
+
+The installation includes the library and Fortran modules in `lib`, the
+command in `bin`, the meta-schema in `share/fjschema` and the CMake package
+in `lib/cmake/fJSchema`. Use the same Fortran compiler for the library and
+your application. In the application's CMakeLists.txt, use
+
+```cmake
+find_package(fJSchema 0.9 CONFIG REQUIRED)
+target_link_libraries(myapp PRIVATE fJSchema::fjschema)
+```
+
+Pass `-DCMAKE_PREFIX_PATH="$HOME/local"` when configuring the application.
+If fJSchema fetched fYAJL, both packages are installed together. If you
+used a separate fYAJL installation, include its prefix in the search path
+as well. A static fJSchema package also locates PCRE2 for the final link.
+
+### Embedding with CMake
+
+Use the same target when including the source tree in a parent project.
+
+```cmake
+add_subdirectory(external/fjschema)
+target_link_libraries(myapp PRIVATE fJSchema::fjschema)
+```
+
+This also works with `FetchContent_MakeAvailable`. The parent controls
+`BUILD_SHARED_LIBS`. By default the embedded build adds the library to
+the parent's installation and omits the CLI and tests. Use
+`add_subdirectory(external/fjschema EXCLUDE_FROM_ALL)` to omit fJSchema
+and its fetched dependencies from the parent's installation.
+
+Set `FJSCHEMA_BUILD_CLI=ON` to build and install the command. To run
+fJSchema's tests from the parent, call `enable_testing()` and set
+`FJSCHEMA_BUILD_TESTING=ON` before adding fJSchema. Tests build the CLI
+for their own use even when its installation is disabled. Run them with
+`ctest -R '^fjschema[.]'` in the parent build directory.
+
+The [consumer project](test/consumer) exercises both ways of linking.
+From the fJSchema source directory, run
+
+```sh
+cmake -S test/consumer -B build/installed -DCMAKE_PREFIX_PATH="$HOME/local"
+cmake --build build/installed
+ctest --test-dir build/installed --output-on-failure
+cmake -S test/consumer -B build/embedded -DEMBED_FJSCHEMA=ON
+cmake --build build/embedded
+ctest --test-dir build/embedded --output-on-failure
+```
+
 ### Selecting fYAJL with CMake
 
 Set `FJSCHEMA_FYAJL_PROVIDER` to choose how CMake obtains fYAJL.

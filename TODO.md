@@ -32,9 +32,9 @@
 - [x] Set the initial version to 0.9.0 in [VERSION](VERSION) for CMake and fpm.
 - [x] Add an [fpm build](fpm.toml) for the library, CLI and native tests.
 - [x] Adopt the [MIT License](LICENSE) for fJSchema.
-- [ ] Install the `fjschema` executable, library and Fortran module files with CMake.
-  Export a CMake package that resolves fYAJL. Test a separate application
-  against the installation with both installed and fetched fYAJL builds.
+- [x] Install the `fjschema` executable, library and Fortran module files with CMake.
+  The [consumer project](test/consumer) uses `fJSchema::fjschema` from an
+  embedded build or an installation with either installed or fetched fYAJL.
 - [ ] Document the CLI with a directory tree, schema fragments and matching
   commands. Show how an HTTPS `$id` changes the resolution of a relative
   `$ref`, when neither option is needed, and how to register multiple

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+
+if(NOT TARGET PCRE2::8BIT)
+  find_package(PCRE2 10.33 CONFIG QUIET COMPONENTS 8BIT)
+endif()
+if(TARGET PCRE2::8BIT)
+  set(FJSCHEMA_PCRE2_TARGET PCRE2::8BIT)
+else()
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(FJSCHEMA_PCRE2 REQUIRED IMPORTED_TARGET libpcre2-8>=10.33)
+  set(FJSCHEMA_PCRE2_TARGET PkgConfig::FJSCHEMA_PCRE2)
+endif()
