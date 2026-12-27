@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  cmake:
+    name: CMake (${{ matrix.label }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: GCC 15, Debug, shared
+            compiler: gcc
+            version: '15'
+            build_type: Debug
+            shared: 'ON'
+          - label: GCC 16, Release, static
+            compiler: gcc
+            version: '16'
+            build_type: Release
+            shared: 'OFF'
+          - label: Flang 22, Debug, shared
+            compiler: flang
+            version: '22'
+            build_type: Debug
+            shared: 'ON'
+          - label: Intel ifx 2026.1, Release, shared
+            compiler: intel
+            version: '2026.1'
+            build_type: Release
+            shared: 'ON'
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install PCRE2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpcre2-dev pkg-config
+      - uses: fortran-lang/setup-fortran@58ce1d6468104b254e86ec3bbf9c7107f39b73a5 # v1.11.3
+        with:
+          compiler: ${{ matrix.compiler }}
+          version: ${{ matrix.version }}
+
+      - name: Check out Parameter List for the adapter test
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: nncarlson/parameter-list
+          ref: 9bdad1f3d1526b11f4d68a47d5b295f923a22b43 # v1.0.0
+          path: build/parameter-list
+          persist-credentials: false
+
+      - name: Test standalone, installed and embedded builds
+        env:
+          BUILD_TYPE: ${{ matrix.build_type }}
+          BUILD_SHARED: ${{ matrix.shared }}
+        run: bash .github/ci/test-cmake.sh build/parameter-list
+
+  fpm:
+    name: fpm (GCC 15)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install PCRE2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpcre2-dev pkg-config
+      - uses: fortran-lang/setup-fortran@58ce1d6468104b254e86ec3bbf9c7107f39b73a5 # v1.11.3
+        with:
+          compiler: gcc
+          version: '15'
+
+      - name: Install fpm 0.13.0
+        run: |
+          mkdir -p "$RUNNER_TEMP/fpm-bin"
+          fpm="$RUNNER_TEMP/fpm-bin/fpm"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/fortran-lang/fpm/releases/download/v0.13.0/fpm-0.13.0-linux-x86_64-gcc-12 \
+            --output "$fpm"
+          printf '%s  %s\n' 2e50a8649ac4136b9cf6b63c5d1b01adf26c02eedc18f32e16261c0ce655d46d "$fpm" | sha256sum --check
+          chmod +x "$fpm"
+          echo "$RUNNER_TEMP/fpm-bin" >> "$GITHUB_PATH"
+
+      - name: Test library, CLI and dependent application
+        run: |
+          "$FC" --version
+          fpm --version
+          fpm test --compiler "$FC"
+          for suite in check meta_schema mesh vof sample_schemas; do
+            fpm run --compiler "$FC" --runner "python3 test/$suite.py"
+          done
+          cd test/fpm-consumer
+          fpm run --compiler "$FC"

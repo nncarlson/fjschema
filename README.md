@@ -1,3 +1,5 @@
+[![CI](https://github.com/nncarlson/fjschema/actions/workflows/ci.yml/badge.svg)](https://github.com/nncarlson/fjschema/actions/workflows/ci.yml)
+
 # fJSchema — Fortran JSON Schema validator
 
 The validator accepts boolean schemas, empty objects and the following
