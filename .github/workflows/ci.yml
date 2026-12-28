@@ -105,5 +105,19 @@ jobs:
           for suite in check meta_schema mesh vof sample_schemas; do
             fpm run --compiler "$FC" --runner "python3 test/$suite.py"
           done
-          cd test/fpm-consumer
-          fpm run --compiler "$FC"
+          (cd test/fpm-consumer && fpm run --compiler "$FC")
+          (cd test/adapter-consumer && fpm run --compiler "$FC")
+
+  docs:
+    name: Sphinx
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r doc/sphinx/requirements.txt
+      - run: sphinx-build -W -b html -d build/doctrees doc/sphinx build/html

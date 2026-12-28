@@ -45,6 +45,10 @@ install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/mod/" DESTINATION lib
   FILES_MATCHING PATTERN "*.mod" PATTERN "*.MOD")
 install(FILES LICENSE DESTINATION share/licenses/fJSchema)
 install(FILES meta-schema.json DESTINATION share/fjschema)
+set(adapter_dir share/fjschema/adapters/parameter-list)
+install(FILES adapters/parameter-list/ParameterListAdapter.cmake DESTINATION "${adapter_dir}")
+install(FILES adapters/parameter-list/src/parameter_list_schema_adapter.F90
+  DESTINATION "${adapter_dir}/src")
 
 set(config_dir lib/cmake/fJSchema)
 install(EXPORT fJSchemaTargets NAMESPACE fJSchema:: DESTINATION "${config_dir}")

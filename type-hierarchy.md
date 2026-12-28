@@ -181,7 +181,7 @@ active node set used for cycle detection.
 
 ### Reference links
 
-The [README example](README.md#local-references) has four schema nodes.
+The [schema reference example](doc/sphinx/schema_reference.rst#local-references) has four schema nodes.
 The two property schemas pass their values to the same target. The
 `maximum` assertion belongs to node 3 alone.
 
@@ -406,10 +406,10 @@ technique to capture `const` and `enum` values. The resulting owned
 operands keep private integer tags in their flat entry arrays.
 
 The [DOM adapter](src/fjschema_json_instance.F90) uses the native object and array
-iterators. The [Parameter List adapter](adapters/parameter_list_schema_adapter.F90) uses
+iterators. The [Parameter List adapter](adapters/parameter-list/src/parameter_list_schema_adapter.F90) uses
 a list iterator or a position in a borrowed array. It exposes a matrix
 column as a vector and a vector element as a scalar. For example, JSON
 Pointer `/a/1/2` selects the Fortran element `a(3,2)`.
 
-See [the adapter contract](README.md#adapting-another-instance-representation)
+See [the adapter contract](doc/sphinx/user_guide.rst#adapting-another-instance-representation)
 and [the vector example](test/fjschema_vector_adapter.F90) for extending the evaluator.

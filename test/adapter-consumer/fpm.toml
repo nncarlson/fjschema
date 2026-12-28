@@ -1,0 +1,9 @@
+name = "adapter-consumer"
+
+[dependencies]
+fjschema-parameter-list = { path = "../../adapters/parameter-list" }
+
+[[executable]]
+name = "consumer"
+source-dir = "app"
+main = "main.F90"

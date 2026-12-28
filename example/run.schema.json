@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "required": ["steps", "dt"],
+  "properties": {
+    "steps": { "type": "integer", "minimum": 1 },
+    "dt": { "type": "number", "exclusiveMinimum": 0 }
+  },
+  "additionalProperties": false
+}

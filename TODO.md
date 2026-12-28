@@ -19,13 +19,13 @@
   self-validation, compares structural acceptance with independent
   compilation and exercises the documented limits of the subset.
 
-- [x] Support [`pattern`](README.md#string-patterns) with required PCRE2.
+- [x] Support [`pattern`](doc/sphinx/schema_reference.rst#string-patterns) with required PCRE2.
   All 30 Truchas roots compile. The meta-schema checks anchor spelling.
 
-- [ ] Establish and document supported compiler versions. Before the
-  fYAJL migration, GCC 12.3 lacked the IEEE modes interfaces, GCC 14.2
-  failed all seven core tests in Release, and GCC 15.3 passed them.
-  Recheck with external fYAJL and isolate the GCC 14.2 failure.
+- [x] Document [compiler compatibility](doc/sphinx/installation_guide.rst#prerequisites).
+  GNU Fortran support starts at GCC 15. Release builds with GCC 15.1,
+  15.2 and 15.3 passed the core tests and installed consumer with
+  external fYAJL. Earlier GCC regressions are outside the release scope.
 
 ## Packaging and documentation
 
@@ -35,7 +35,7 @@
 - [x] Install the `fjschema` executable, library and Fortran module files with CMake.
   The [consumer project](test/consumer) uses `fJSchema::fjschema` from an
   embedded build or an installation with either installed or fetched fYAJL.
-- [ ] Document the CLI with a directory tree, schema fragments and matching
+- [x] Document the [CLI](doc/sphinx/cli.rst) with a directory tree, schema fragments and matching
   commands. Show how an HTTPS `$id` changes the resolution of a relative
   `$ref`, when neither option is needed, and how to register multiple
   dependencies. Explain why `--schema-dir` and `--register` are alternatives.
@@ -50,9 +50,9 @@
 - [x] Replace vendored fYAJL with the [CMake provider](cmake/FetchFYAJL.cmake).
   Verify `AUTO`, `SYSTEM` and `FETCH` and reuse an existing `fYAJL::fyajl`.
 - [x] Replace the Petaca source build with an optional integration test
-  against installed Parameter List. Build the [adapter](adapters/parameter_list_schema_adapter.F90)
-  only for that test. Verify both readers share one fYAJL implementation.
-  All eight tests passed with GCC, NAG, Intel and LLVM Flang.
+  against installed ParameterList. Both readers share one fYAJL implementation.
+- [x] Supply the [adapter](adapters/parameter-list) through a CMake helper and
+  a nested fpm package. Test both with an [independent consumer](test/adapter-consumer).
 
 - [x] Compare cycle-detection strategies. Retain indexed flags with a
   compact logical kind. See the [measurements and benchmark](test/cycle_benchmark.md).

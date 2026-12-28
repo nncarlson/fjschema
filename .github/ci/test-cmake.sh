@@ -49,6 +49,12 @@ cmake --install "$work/params" --prefix "$work/params-install"
 cmake -S . -B "$work/system" -DFJSCHEMA_TEST_PARAMETER_LIST=ON \
     -DCMAKE_PREFIX_PATH="$work/params-install;$work/standalone-install"
 build_and_test "$work/system" -R '^fjschema[.]parameters$'
+for embed in OFF ON; do
+    cmake -S test/adapter-consumer -B "$work/adapter-$embed" "$shared" \
+        -DEMBED_FJSCHEMA="$embed" \
+        -DCMAKE_PREFIX_PATH="$work/params-install;$work/standalone-install"
+    build_and_test "$work/adapter-$embed"
+done
 echo "::endgroup::"
 
 embedded_options=(

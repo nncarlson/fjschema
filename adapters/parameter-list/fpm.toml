@@ -1,0 +1,8 @@
+name = "fjschema-parameter-list"
+version = "../../VERSION"
+license = "MIT"
+description = "Validate ParameterList data with fJSchema"
+
+[dependencies]
+fjschema = { path = "../.." }
+parameter-list = { git = "https://github.com/nncarlson/parameter-list.git", tag = "v1.0.0" }

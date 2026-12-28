@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 
 @PACKAGE_INIT@
+include("${PACKAGE_PREFIX_DIR}/share/fjschema/adapters/parameter-list/ParameterListAdapter.cmake")
 include(CMakeFindDependencyMacro)
 if(NOT TARGET fYAJL::fyajl)
   find_dependency(fYAJL 2.0 CONFIG)

@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.21)
+project(CheckRun LANGUAGES Fortran)
+find_package(fJSchema CONFIG REQUIRED)
+add_executable(check_run check_run.F90)
+target_link_libraries(check_run PRIVATE fJSchema::fjschema)
