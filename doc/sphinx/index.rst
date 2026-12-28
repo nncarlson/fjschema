@@ -21,11 +21,13 @@ Documentation
   with CMake or fpm.
 * The Examples_ show how to validate a file, reuse a compiled schema
   and resolve references between schemas held in memory.
-* The :doc:`user_guide` describes the Fortran interface, diagnostics
-  and validation of existing parameter lists.
+* The :doc:`user_manual` describes the Fortran interface and diagnostics.
 * The :doc:`schema_reference` describes supported keywords and their limits.
+* The :doc:`parameter_list_adapter` lets you validate an existing
+  parameter list.
 * :doc:`adapters` explains how to validate an application's own data
-  structures directly.
+  structures directly. The :doc:`application_data_views`
+  describes the interface an adapter implements.
 * The :doc:`command-line reference <cli>` describes the accompanying
   ``fjschema`` utility for checking files from a shell.
 
@@ -38,7 +40,9 @@ Report problems on the `issue tracker`_.
    :caption: Contents
 
    Installation Guide <installation_guide>
-   User Guide <user_guide>
+   User Manual <user_manual>
    Schema Reference <schema_reference>
+   ParameterList Adapter <parameter_list_adapter>
    How to Write an Adapter <adapters>
+   Application Data View Reference <application_data_views>
    Command-Line Reference <cli>

@@ -74,6 +74,8 @@ The standard types are ``null``, ``boolean``, ``integer``, ``number``,
 These object and array rules apply recursively. Use ``type`` to require the
 corresponding container. Size bounds must be nonnegative integers.
 
+.. _numeric-comparisons:
+
 Numeric comparisons preserve the distinction between adjacent int64 values even
 beyond 2^53. They operate on the reader's int64 and real64 values. Integer
 divisibility is exact for the stored values, even for integral reals outside

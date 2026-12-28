@@ -4,6 +4,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_ext"))
 extensions = ["method_doc"]
+exclude_patterns = ["user_guide.rst"]
 
 project = "fJSchema"
 author = "Neil N. Carlson"

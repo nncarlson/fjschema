@@ -411,5 +411,5 @@ a list iterator or a position in a borrowed array. It exposes a matrix
 column as a vector and a vector element as a scalar. For example, JSON
 Pointer `/a/1/2` selects the Fortran element `a(3,2)`.
 
-See [the adapter contract](doc/sphinx/adapters.rst#adapter-interface-reference)
+See [the adapter contract](doc/sphinx/application_data_views.rst)
 and [the vector example](test/fjschema_vector_adapter.F90) for extending the evaluator.

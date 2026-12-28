@@ -15,7 +15,7 @@ list, without converting it to JSON.
 
 - [Installation guide](doc/sphinx/installation_guide.rst) — prerequisites, CMake and fpm, including embedded builds.
 - [Examples](example/README.md) — three Fortran programs with a walkthrough.
-- [User guide](doc/sphinx/user_guide.rst) — the library interface and diagnostics.
+- [User manual](doc/sphinx/user_manual.rst) — the library interface and diagnostics.
 - [Schema reference](doc/sphinx/schema_reference.rst) — supported keywords and implementation limits.
 - [How to write an adapter](doc/sphinx/adapters.rst) — validate application data in place.
 - [Command-line reference](doc/sphinx/cli.rst) — check files with the accompanying `fjschema` utility.
