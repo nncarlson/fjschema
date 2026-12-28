@@ -45,8 +45,7 @@ is compiled, the same document variable can hold the instance.
 Both readers replace the previous contents of the document. A failed
 read leaves it empty, which is distinct from a document containing JSON
 ``null``. An empty document produces an error if used for compilation,
-registration or validation. The :doc:`tutorial` shows how to check several
-files with one schema.
+registration or validation. The Examples_ show both readers in use.
 
 Ordinary assignment (``copy = input``) makes an independent deep copy. You can
 then reuse ``input`` without affecting ``copy``. For an allocatable
@@ -196,70 +195,19 @@ Local files
 additional local files below ``schemas``. Without ``directory=``, only
 explicitly supplied documents and embedded resources are available.
 
-See the :doc:`command-line guide <cli>` for corresponding file layouts.
+See the :doc:`command-line reference <cli>` for corresponding file layouts.
 
-Adapting another instance representation
-----------------------------------------
+Validating application data
+---------------------------
 
-If your application already holds the data, you can validate it without
-writing JSON and reading it back. Pass an application view to
-``schema%validate``. Its dynamic type identifies its JSON category.
-An adapter needs only the public interfaces in `fjschema_instance`_.
-See the `vector adapter`_ for a complete example.
+An *instance view* presents an existing value to the validator as a JSON
+scalar, array or object. This lets an application check data it already
+holds without writing and parsing a JSON document. Pass the view to
+``schema%validate`` in place of a ``json_document``. Keep the underlying
+data alive and unchanged until the call returns.
 
-Scalar values use the same four types in every adapter.
-
-+------------------+----------------------------------------------------------+
-| View             | What to supply                                           |
-+==================+==========================================================+
-| ``null_view``    | No components                                            |
-+------------------+----------------------------------------------------------+
-| ``boolean_view`` | A logical ``value``                                      |
-+------------------+----------------------------------------------------------+
-| ``number_view``  | A ``value`` of type ``number``, using                    |
-|                  | ``number(integral_storage=.true., i=...)`` for int64 or  |
-|                  | ``number(r=...)`` for finite real64                      |
-+------------------+----------------------------------------------------------+
-| ``string_view``  | A ``value`` pointer to the exact UTF-8 bytes, including  |
-|                  | trailing spaces                                          |
-+------------------+----------------------------------------------------------+
-
-A scalar can be validated directly. For example, with ``string_view`` imported
-from ``fjschema_instance`` and a compiled schema, validate a borrowed string as
-follows.
-
-.. code-block:: fortran
-
-   character(4), target :: label
-   type(string_view) :: text
-
-   label = 'mesh'
-   text%value => label
-   call schema%validate(text, result)
-
-For containers, use the following adapter contract.
-
-1. Extend ``object_view`` or ``array_view``. Both inherit the deferred
-   ``begin`` binding from ``container_view``. Each call must allocate an
-   independent extension of ``child_iterator`` positioned at the first child.
-   Multiple schema branches can traverse the same container.
-2. Implement ``at_end``, ``next``, ``name`` and ``value``. Only objects are
-   asked for names. Preserve their exact length. Return a
-   ``class(instance_view)`` pointer from ``value``. Keep the child valid until
-   the iterator advances or is destroyed. A homogeneous vector can reuse one
-   ``number_view``. A mixed container can keep one slot per possible child
-   type.
-3. Keep borrowed input storage alive and unchanged throughout validation. The
-   evaluator calls ``check(this, errmsg)`` once on the root before evaluating
-   any schema rules. The default check verifies the root category, requires an
-   associated string pointer for a string root and rejects NaN and either
-   infinity for a numeric root. If your container can hold nonfinite numbers or
-   other unsupported values, override ``check`` to inspect all descendants,
-   including those the schema leaves unconstrained. Return an allocated error
-   string on failure. The evaluator reports ``runtime/instance`` even for a
-   ``true`` schema.
-4. Object adapters can override ``mapped`` for indexed member lookup. The
-   default implementation scans an independent iterator.
+For a parameter list, use the supplied adapter below. For another
+representation, see :doc:`adapters`.
 
 .. _parameter-list:
 

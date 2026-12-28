@@ -89,10 +89,12 @@ if(FJSCHEMA_BUILD_TESTING AND FJSCHEMA_TEST_PARAMETER_LIST)
 endif()
 
 if(PROJECT_IS_TOP_LEVEL)
+  add_subdirectory(example)
+
   add_executable(cycle_benchmark EXCLUDE_FROM_ALL test/cycle_benchmark.F90)
   target_link_libraries(cycle_benchmark PRIVATE fjschema)
 
-  option(BUILD_HTML "Build HTML documentation (requires Sphinx)" OFF)
+  option(BUILD_HTML "Build HTML documentation and the man page (requires Sphinx)" OFF)
   if(BUILD_HTML)
     find_program(SPHINX_EXECUTABLE NAMES sphinx-build REQUIRED)
     add_subdirectory(doc/sphinx)

@@ -1,32 +1,33 @@
 fJSchema
 ========
 
-fJSchema checks JSON data against a schema, a set of rules describing
-the values an application accepts. For example, a simulation can require a
-positive time step, restrict the choice of solver and reject misspelled
-options before starting a run.
+fJSchema is a Fortran library for validating JSON data against a schema.
+A schema describes the inputs an application accepts. For example, a
+simulation can require a positive time step, restrict the choice of
+solver and reject misspelled options before starting a run.
 
-Use the ``fjschema`` command to check files from a shell or a script.
-In a Fortran application, compile the schema once and validate each new
-input against it. You can also supply a view of data your application
-already holds, such as a parameter list.
+Compile the schema once and use it to check each new input. Read JSON
+from a file or a character string, or supply a view of data your program
+already holds. When a check fails, the diagnostic identifies both the
+input value and the rule it violated.
 
 fJSchema supports a subset of JSON Schema Draft 2020-12. It diagnoses
-unsupported keywords when compiling a schema. All references are resolved
-offline.
+unsupported keywords during compilation and resolves references offline.
 
 Documentation
 -------------
 
-* The :doc:`installation_guide` covers prerequisites, installing the command
-  and using the library with CMake or fpm.
-* The :doc:`tutorial` walks through a simulation input, a failed check
-  and a Fortran program that performs the same check.
-* The :doc:`cli` explains exit codes and how to supply referenced schemas.
-* The :doc:`user_guide` describes the Fortran interface, schema registries
-  and adapters for application data.
-* The :doc:`schema_reference` lists supported keywords, their behavior
-  and limits, and how to check a schema.
+* The :doc:`installation_guide` covers prerequisites and using the library
+  with CMake or fpm.
+* The Examples_ show how to validate a file, reuse a compiled schema
+  and resolve references between schemas held in memory.
+* The :doc:`user_guide` describes the Fortran interface, diagnostics
+  and validation of existing parameter lists.
+* The :doc:`schema_reference` describes supported keywords and their limits.
+* :doc:`adapters` explains how to validate an application's own data
+  structures directly.
+* The :doc:`command-line reference <cli>` describes the accompanying
+  ``fjschema`` utility for checking files from a shell.
 
 The repository_ includes `sample schemas`_ for simulation components.
 Report problems on the `issue tracker`_.
@@ -37,7 +38,7 @@ Report problems on the `issue tracker`_.
    :caption: Contents
 
    Installation Guide <installation_guide>
-   Tutorial <tutorial>
-   Command-Line Guide <cli>
    User Guide <user_guide>
    Schema Reference <schema_reference>
+   How to Write an Adapter <adapters>
+   Command-Line Reference <cli>

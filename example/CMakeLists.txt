@@ -1,5 +1,8 @@
-cmake_minimum_required(VERSION 3.21)
-project(CheckRun LANGUAGES Fortran)
-find_package(fJSchema CONFIG REQUIRED)
-add_executable(check_run check_run.F90)
-target_link_libraries(check_run PRIVATE fJSchema::fjschema)
+# SPDX-License-Identifier: MIT
+
+foreach(example IN ITEMS validate_file validate_string schema_registry)
+  add_executable(${example} ${example}.F90)
+  target_link_libraries(${example} PRIVATE fJSchema::fjschema)
+  add_test(NAME fjschema.example.${example} COMMAND ${example}
+           WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+endforeach()

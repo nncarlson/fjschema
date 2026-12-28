@@ -1,58 +1,80 @@
-Command-line guide
-==================
+fjschema(1)
+===========
 
-Run ``fjschema`` with a schema followed by one or more JSON input files.
+Synopsis
+--------
 
 .. code-block:: text
 
-   fjschema [--] SCHEMA INPUT [INPUT ...]
-   fjschema --schema-dir DIR [--] SCHEMA INPUT [INPUT ...]
-   fjschema --register URI FILE [--register URI FILE ...] [--] SCHEMA INPUT [INPUT ...]
+   fjschema [OPTIONS] [--] SCHEMA INPUT [INPUT ...]
 
-Put options before the schema filename. Use ``--`` to end option parsing.
-The command compiles the schema once, processes inputs in order and
-stops at the first failure. The reader accepts comments and rejects
-duplicate object keys.
+Description
+-----------
+
+``fjschema`` validates JSON files against the subset of JSON Schema
+Draft 2020-12 supported by fJSchema. It compiles SCHEMA once and checks
+each INPUT in order, stopping at the first failure. The reader accepts
+comments and rejects duplicate object keys. Diagnostics go to standard
+error.
+
+The command resolves references offline. Relative references use the
+nearest enclosing ``$id`` or, by default, the location of the referring
+document. Omit both options when the root document contains all targets.
+
+Options
+-------
+
+``--schema-dir DIR``
+   Allow the validator to read additional schema files under DIR. The
+   directory limits file access and does not change the base URI.
+   Only regular files reached by query-free local file URIs are eligible.
+   Symlinks are resolved before checking containment. Use a trusted,
+   stable directory because the path check and file open are separate.
+
+``--register URI FILE``
+   Read a schema from FILE and register it under the document identifier
+   URI. Repeat this option for each external dependency, including
+   indirect ones. The command registers the root under its file URI.
+   All registered documents must compile. No other files are searched.
+
+``--``
+   End option processing. Place all options before SCHEMA.
+
+``--schema-dir`` and ``--register`` are mutually exclusive. A schema may
+mix fragments, relative references and absolute URIs as long as the chosen
+method supplies all resolved targets.
 
 Exit status
 -----------
 
-.. list-table::
-   :header-rows: 1
+**0**
+   All inputs passed. The command prints nothing.
 
-   * - Status
-     - Meaning
-   * - 0
-     - All inputs passed. The command prints nothing.
-   * - 1
-     - An input violated the schema.
-   * - 2
-     - Incorrect usage, a read or parse error, a schema compilation error
-       or a failure during evaluation.
+**1**
+   An input violated the schema.
 
-Diagnostics go to standard error. See the :doc:`tutorial` for an example.
-To check the structure of a schema itself, use it as the input to the
-:ref:`meta-schema <check-schema>`.
+**2**
+   Incorrect usage, a read or parse error, a schema compilation error
+   or a failure during evaluation.
 
-Choosing a source for references
---------------------------------
+Examples
+--------
 
-The command never downloads a schema. First resolve each ``$ref``
-against the nearest enclosing ``$id`` or, by default, the location of
-the referring document. Then choose how to supply the resulting resources.
+Check two inputs against a self-contained schema
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-* **Neither option** is needed if every target is in the root document.
-  For example, ``{"$ref":"#/$defs/step"}`` can use a definition in the
-  same document.
-* **Use** ``--schema-dir`` when all additional resources resolve to
-  local files under one directory.
-* **Use** ``--register`` when you need to associate resource identifiers
-  with particular files. Register every external dependency, including
-  those referenced indirectly.
+.. code-block:: sh
 
-The two options are mutually exclusive. You can mix local fragments,
-relative paths and absolute URIs in a schema. What matters is whether
-the chosen method can supply every resolved target.
+   fjschema example/run.schema.json example/run.json \
+     example/invalid.json
+
+With the supplied files the second input fails at ``/dt`` and the command
+exits with status 1. To check a schema's structure, use it as input to
+the supplied meta-schema.
+
+.. code-block:: sh
+
+   fjschema meta-schema.json example/run.schema.json
 
 Local files with ``--schema-dir``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -99,49 +121,33 @@ The file ``schemas/rules/step.json`` defines the anchor ``positive``.
 
    fjschema --schema-dir schemas schemas/run.json input.json
 
-The location of ``schemas/run.json`` supplies the base for both relative
-references. The directory option sets the boundary for file access.
-It does not change that base or search for matching filenames. Only
-regular files reached by query-free local file URIs are eligible.
-Symlinks are resolved before the containment check. Use a trusted,
-stable tree because checking the path and opening the file are separate
-operations.
+Both references resolve relative to ``schemas/run.json``. The files
+are under ``schemas``, so the directory option permits access.
 
 Identifiers with ``--register``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Keep the files where they are. Add a root ``$id`` to ``schemas/run.json``,
-leaving the two references unchanged.
+Keep the same files and add the following member to the root object
+in ``schemas/run.json``, leaving both references unchanged.
 
-.. code-block:: json
+.. code-block:: text
 
-   {
-     "$id": "https://example.org/models/run.json",
-     "type": "object",
-     "required": ["steps", "dt"],
-     "properties": {
-       "steps": {"$ref": "rules/count.json"},
-       "dt": {"$ref": "rules/step.json#positive"}
-     }
-   }
+   "$id": "https://example.org/m/run.json"
 
 The relative path ``rules/step.json`` now resolves to
-``https://example.org/models/rules/step.json``. Allowing directory access
+``https://example.org/m/rules/step.json``. Allowing directory access
 cannot supply this HTTPS resource. Give the command two explicit mappings.
 
 .. code-block:: sh
 
    fjschema \
-     --register https://example.org/models/rules/count.json schemas/rules/count.json \
-     --register https://example.org/models/rules/step.json schemas/rules/step.json \
+     --register https://example.org/m/rules/count.json \
+       schemas/rules/count.json \
+     --register https://example.org/m/rules/step.json \
+       schemas/rules/step.json \
      schemas/run.json input.json
 
 In each pair, ``URI`` identifies the document and ``FILE`` is the local
 file to read. Leave ``#positive`` on the reference. It selects an anchor
 inside the registered document. You could move the file to a different
 directory and change only the ``FILE`` argument.
-
-The final two arguments are still the root schema and the input. The
-command registers the root automatically under its file URI. All
-registered documents must compile, even those the input never uses.
-For the equivalent Fortran calls see :ref:`registry`.

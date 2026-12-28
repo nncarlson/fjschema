@@ -5,9 +5,11 @@ Run these commands from the repository root in a Python virtual environment.
 ```sh
 python -m pip install -r doc/sphinx/requirements.txt
 sphinx-build -W -b html -d build/doctrees doc/sphinx build/html
+sphinx-build -W -b man -d build/man-doctrees doc/sphinx build/man
 ```
 
-Open `build/html/index.html`. The CMake option `BUILD_HTML` also enables
+Open `build/html/index.html` or run `man -l build/man/fjschema.1`.
+The CMake option `BUILD_HTML` also enables
 the `fjschema-doc` target. CI checks the Sphinx build on each pull request.
 
 ## Publishing

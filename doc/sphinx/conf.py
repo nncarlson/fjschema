@@ -12,6 +12,8 @@ html_theme = "furo"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 
+man_pages = [("cli", "fjschema", "validate JSON files against a schema", [author], 1)]
+
 root = Path(__file__).resolve().parents[2]
 version = (root / "VERSION").read_text().strip()
 
@@ -40,7 +42,7 @@ source_ref = f"v{version}" if release == version else "master"
 repo = "https://github.com/nncarlson/fjschema"
 rst_epilog = f"""
 .. _Repository: {repo}
-.. _Example directory: {repo}/tree/{source_ref}/example
+.. _Examples: {repo}/tree/{source_ref}/example
 .. _Issue tracker: {repo}/issues
 .. _Sample schemas: {repo}/tree/{source_ref}/sample-schemas
 .. _meta-schema: {repo}/blob/{source_ref}/meta-schema.json

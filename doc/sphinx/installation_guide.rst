@@ -116,19 +116,15 @@ use position-independent code by default. To disable it, add
 ``-DCMAKE_POSITION_INDEPENDENT_CODE=OFF``. Use a separate build directory
 when changing compilers.
 
-You can run the command directly from the build directory. From the
-source directory, try the two inputs from the :doc:`tutorial`.
+The standalone build includes the Examples_ in the CTest suite.
+To try the first program from the source directory, run
 
 .. code-block:: sh
 
-   build/fjschema example/run.schema.json example/run.json
-   build/fjschema example/run.schema.json example/invalid.json
+   build/example/validate_file
 
-The first command succeeds silently. The second reports that ``dt`` must
-be greater than zero and exits with status 1.
-
-If you want to install fJSchema, replace ``$HOME/local`` with your installation prefix
-in the following command.
+If you want to install fJSchema, replace ``$HOME/local`` in the following
+command with your preferred installation prefix.
 
 .. code-block:: sh
 
@@ -138,21 +134,24 @@ If CMake downloaded fYAJL, this command installs it under the same
 prefix as fJSchema. If CMake found an existing fYAJL installation,
 it leaves it unchanged.
 
-Verify the installed command
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The installation includes the :doc:`fjschema command <cli>` in
+``bin`` and the meta-schema in ``share/fjschema``.
 
-Add the installation's ``bin`` directory to your search path. The supplied
-meta-schema describes the subset of JSON Schema supported by fJSchema.
-Use it to check a small schema.
+Verify the installation
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Build the supplied Fortran application from the fJSchema source directory.
+It reads JSON, compiles a schema and matches a Unicode string against a
+regular expression.
+
+If fYAJL is installed separately, include its prefix in
+``CMAKE_PREFIX_PATH`` as well.
 
 .. code-block:: sh
 
-   export PATH="$HOME/local/bin:$PATH"
-   printf '%s\n' '{"type":"integer","minimum":1}' > build/count.schema.json
-   fjschema "$HOME/local/share/fjschema/meta-schema.json" build/count.schema.json
-
-Success is silent. Continue with the :doc:`tutorial` to validate an input
-file or see the :doc:`command reference <cli>` for options and exit codes.
+   cmake -S test/consumer -B build/consumer -DCMAKE_PREFIX_PATH="$HOME/local"
+   cmake --build build/consumer
+   ctest --test-dir build/consumer --output-on-failure
 
 Using fJSchema in your CMake project
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -184,16 +183,6 @@ If fYAJL is installed separately, list both prefixes, for example
 ``-DCMAKE_PREFIX_PATH="$HOME/local;/opt/fyajl"``. Package discovery never
 downloads fYAJL. A static fJSchema installation also needs PCRE2 at
 application link time.
-
-To verify the package independently, build the supplied consumer from
-the **fJSchema source directory**. It reads JSON, compiles a schema and
-matches a Unicode string against a regular expression.
-
-.. code-block:: sh
-
-   cmake -S test/consumer -B build/consumer -DCMAKE_PREFIX_PATH="$HOME/local"
-   cmake --build build/consumer
-   ctest --test-dir build/consumer --output-on-failure
 
 .. _embed:
 
@@ -228,7 +217,8 @@ install the command. To include the tests, use
 Tests build the command for their own use. Run them with
 ``ctest --test-dir build -R '^fjschema[.]' --output-on-failure``.
 Both options apply only to embedded builds. Standalone builds always
-include the command and the core tests.
+include the command, examples and core tests. Embedded builds omit
+the examples.
 
 .. _cmake-parameter-list:
 
@@ -311,8 +301,9 @@ in a virtual environment and run
    cmake -S . -B build -DBUILD_HTML=ON
    cmake --build build --target fjschema-doc
 
-Open ``build/html/index.html``. You can also run ``sphinx-build -W -b html
-doc/sphinx build/html`` directly.
+Open ``build/html/index.html``. The documentation build also generates
+``build/man/fjschema.1``. With ``BUILD_HTML=ON``, installation includes
+this manual page in ``share/man/man1``.
 
 .. _fpm:
 
@@ -368,10 +359,10 @@ From the fJSchema source directory, run
 
    fpm build
    fpm test
-   fpm run -- meta-schema.json meta-schema.json
+   fpm run --example validate_file
 
-The last command checks the meta-schema against itself. ``fpm test`` runs
-the lifetime, registry and vector adapter tests. Run the command-line tests
+See Examples_ for a walkthrough of the programs. ``fpm test`` runs the
+lifetime, registry and vector adapter tests. Run the command-line tests
 and then a separate application that depends only on fJSchema with
 
 .. code-block:: sh

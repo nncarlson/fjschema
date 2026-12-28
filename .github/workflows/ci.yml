@@ -102,6 +102,9 @@ jobs:
           "$FC" --version
           fpm --version
           fpm test --compiler "$FC"
+          for example in validate_file validate_string schema_registry; do
+            fpm run --compiler "$FC" --example "$example"
+          done
           for suite in check meta_schema mesh vof sample_schemas; do
             fpm run --compiler "$FC" --runner "python3 test/$suite.py"
           done
@@ -121,3 +124,4 @@ jobs:
           python-version: '3.13'
       - run: python -m pip install -r doc/sphinx/requirements.txt
       - run: sphinx-build -W -b html -d build/doctrees doc/sphinx build/html
+      - run: sphinx-build -W -b man -d build/man-doctrees doc/sphinx build/man
