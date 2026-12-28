@@ -74,7 +74,7 @@ the supplied meta-schema.
 
 .. code-block:: sh
 
-   fjschema meta-schema.json example/run.schema.json
+   fjschema fjschema-meta-schema.json example/run.schema.json
 
 Local files with ``--schema-dir``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

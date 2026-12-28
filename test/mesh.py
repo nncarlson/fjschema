@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
 
-"""Exercise both alternatives of the unmodified mesh documentation schema."""
+"""Exercise both alternatives of the mesh test schema."""
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 
-schema = Path(__file__).resolve().parents[1] / "sample-schemas" / "mesh_2d.schema.json"
+schema = Path(__file__).resolve().parent / "schemas" / "mesh_2d.schema.json"
 external = {"mesh-file": "mesh.exo", "coord-scale-factor": 0.001}
 axis = {"coarse-grid": [0, 1], "intervals": [4]}
 generated = {"x-axis": axis, "y-axis": {"coarse-grid": [0, 1, 3], "intervals": [4, 8], "ratio": [1, 1.1]},

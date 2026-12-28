@@ -33,7 +33,7 @@ available to the validator.
 Unsupported keywords cause a compilation error. For example,
 `patternProperties` and `unevaluatedProperties` are unsupported, and
 `multipleOf` requires a positive integer-valued divisor. Patterns use
-PCRE2 syntax. The supplied [meta-schema](meta-schema.json) checks the
+PCRE2 syntax. The supplied [meta-schema](fjschema-meta-schema.json) checks the
 structure of a schema against this subset.
 
 ## Validate a simulation input

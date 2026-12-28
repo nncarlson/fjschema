@@ -8,7 +8,7 @@ import sys
 import tempfile
 from urllib.parse import urldefrag, urljoin
 
-samples = Path(__file__).resolve().parents[1] / "sample-schemas"
+samples = Path(__file__).resolve().parent / "schemas"
 documents = {path.name: json.loads(path.read_text()) for path in samples.glob("*.schema.json")}
 
 

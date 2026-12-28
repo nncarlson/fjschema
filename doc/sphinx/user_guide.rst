@@ -294,11 +294,11 @@ See `the parameter tests`_
 for examples comparing the two readers and revalidating a modified mesh
 sublist.
 
-Truchas integration tests
--------------------------
+Simulation integration tests
+----------------------------
 
-The `sample schemas`_ describe individual components of Truchas, a
-simulation code. The `compilation test`_ tries each schema as a root,
+The `sample schemas`_ describe inputs to a simulation code.
+The `compilation test`_ tries each schema as a root,
 registering its dependencies under the URIs obtained by resolving
 references against the referring documents' ``$id`` values. Matching a
 URI's filename to a sample file is specific to the test. The library
@@ -309,16 +309,15 @@ documents using two offline workflows.
 
 - Register the six dependencies of ``vof_2d.schema.json`` (including the
   indirect dependency ``scalar_func.schema.json``) with the original files and
-  their generated identifiers. A missing registration fails compilation.
+  their declared identifiers. A missing registration fails compilation.
 - Load the root from a temporary installation tree with ``--schema-dir``.
-  Copies omit the generated ``$id`` declarations so relative references use the
+  Copies omit the declared ``$id`` declarations so relative references use the
   local file locations. All ``$ref`` values are unchanged.
 
 Both workflows check diagnostic locations for an invalid time step and an
 invalid scalar function inside a region. The original files are unchanged.
 
-The `mesh integration test`_ loads
-the original mesh schema and exercises both external and generated meshes. It
-checks schema acceptance and diagnostic locations. Truchas still needs to check
-file contents, coordinate ordering and the relationship between breakpoint and
-interval counts.
+The `mesh integration test`_ exercises both external and generated meshes.
+It checks schema acceptance and diagnostic locations. The application
+must still check file contents, coordinate ordering and the relationship
+between breakpoint and interval counts.

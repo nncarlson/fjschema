@@ -9,7 +9,7 @@ import tempfile
 
 
 cli = sys.argv[1]
-meta = Path(__file__).resolve().parents[1] / "meta-schema.json"
+meta = Path(__file__).resolve().parents[1] / "fjschema-meta-schema.json"
 dialect = "https://json-schema.org/draft/2020-12/schema"
 
 

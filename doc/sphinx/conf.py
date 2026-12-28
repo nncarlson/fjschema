@@ -45,8 +45,8 @@ rst_epilog = f"""
 .. _Repository: {repo}
 .. _Examples: {repo}/tree/{source_ref}/example
 .. _Issue tracker: {repo}/issues
-.. _Sample schemas: {repo}/tree/{source_ref}/sample-schemas
-.. _meta-schema: {repo}/blob/{source_ref}/meta-schema.json
+.. _Sample schemas: {repo}/tree/{source_ref}/test/schemas
+.. _meta-schema: {repo}/blob/{source_ref}/fjschema-meta-schema.json
 .. _fjschema_instance: {repo}/blob/{source_ref}/src/fjschema_instance.F90
 .. _vector adapter: {repo}/blob/{source_ref}/test/fjschema_vector_adapter.F90
 .. _adapter: {repo}/blob/{source_ref}/adapters/parameter-list/src/parameter_list_schema_adapter.F90

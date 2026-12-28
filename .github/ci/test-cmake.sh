@@ -20,7 +20,7 @@ check_install() {
     if [[ $1 == embedded ]]; then
         test ! -e "$prefix/bin/fjschema"
     else
-        "$prefix/bin/fjschema" "$prefix/share/fjschema/meta-schema.json" meta-schema.json
+        "$prefix/bin/fjschema" "$prefix/share/fjschema/fjschema-meta-schema.json" fjschema-meta-schema.json
     fi
     cmake -S test/consumer -B "$work/$1-consumer" -DCMAKE_PREFIX_PATH="$prefix${2:+;$2}"
     build_and_test "$work/$1-consumer"

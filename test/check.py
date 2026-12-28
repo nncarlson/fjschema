@@ -360,12 +360,12 @@ with tempfile.TemporaryDirectory() as directory:
     check('{"if":{"type":"array"},"then":{"items":{"$ref":"#"}},"else":{"type":"integer"}}',
           '[1,[2,false]]', 1, 'invalid/type', '/else/type', '/1/1')
 
-    # Exercise the component assertions with the original resource identifier.
-    samples = Path(__file__).resolve().parents[1] / "sample-schemas"
-    # Register the scalar schema under the URI resolved from the original
+    # Exercise the simulation schemas with their declared resource identifiers.
+    samples = Path(__file__).resolve().parent / "schemas"
+    # Register the scalar schema under the URI resolved from the
     # material properties schema's HTTPS base and relative reference.
     material_props = (samples / "material_properties.schema.json").read_text()
-    scalar_opts = ["--register", "https://truchas.org/core/scalar_func.schema.json", samples / "scalar_func.schema.json"]
+    scalar_opts = ["--register", "https://example.org/core/scalar_func.schema.json", samples / "scalar_func.schema.json"]
     check(material_props, '{"density":1.2}', 0, options=scalar_opts)
     check(material_props, '{"":1.2}', 1, 'invalid/minLength', '/propertyNames/minLength', '/', options=scalar_opts)
     regions = (samples / "material_regions.schema.json").read_text()

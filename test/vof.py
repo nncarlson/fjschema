@@ -7,9 +7,9 @@ import subprocess
 import sys
 import tempfile
 
-samples = Path(__file__).resolve().parents[1] / "sample-schemas"
+samples = Path(__file__).resolve().parent / "schemas"
 root = "vof_2d.schema.json"
-# Retrieval paths resolved against the original $id of each referring schema.
+# Retrieval paths resolved against the declared $id of each referring schema.
 # region_func in turn refers to scalar_func. Register it before its dependency.
 dependencies = [
     "mesh/mesh_2d.schema.json",
@@ -24,7 +24,7 @@ dependencies = [
 def registered(paths):
     options = []
     for path in paths:
-        options.extend(["--register", "https://truchas.org/" + path, samples / Path(path).name])
+        options.extend(["--register", "https://example.org/" + path, samples / Path(path).name])
     return [*options, samples / root]
 
 
@@ -65,7 +65,7 @@ if __name__ == "__main__":
         input_file = directory / "input.json"
         input_file.write_text(json.dumps(data))
         check(input_file, registered(dependencies[:-1]), 2, "reference/unresolved", "region_func.schema.json#",
-              "https://truchas.org/core/scalar_func.schema.json")
+              "https://example.org/core/scalar_func.schema.json")
         check(input_file, registered(reversed(dependencies)), 0)
 
         for options in (registered(dependencies), installed(directory / "schema tree")):

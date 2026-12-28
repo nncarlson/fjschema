@@ -297,12 +297,15 @@ equivalence or scheme-specific validation.
 Checking a schema
 -----------------
 
-Use the supplied `meta-schema`_ to check whether a schema uses the
-supported keywords and gives them values of the right form. From the source directory, run
+The `official Draft 2020-12 meta-schema
+<https://json-schema.org/draft/2020-12/schema>`_ describes the full
+dialect. Use the `meta-schema`_ supplied with fJSchema to check whether
+a schema uses only supported keywords and gives them values of the
+right form. From the source directory, run
 
 .. code-block:: sh
 
-   fjschema meta-schema.json example/run.schema.json
+   fjschema fjschema-meta-schema.json example/run.schema.json
 
 The second file is the schema you want to check. For example, the check rejects
 ``{"multipleOf":0.5}`` because fJSchema supports only positive integer

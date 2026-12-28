@@ -9,6 +9,7 @@
   The test driver skips groups limited to earlier drafts and reports
   groups requiring unsupported features. Two pattern groups use
   `\p{Letter}`, which PCRE2 10.47 rejects. Separate tests exercise the
-  equivalent `\p{L}` spelling. The driver also checks the Truchas
-  output schedule, material regions and volume tracking schemas with their
-  original `$id` values.
+  equivalent `\p{L}` spelling.
+- [Simulation schemas](../test/schemas) are regression fixtures for offline
+  reference resolution and validation. Their HTTPS identifiers use
+  `example.org` and preserve the original paths for relative references.

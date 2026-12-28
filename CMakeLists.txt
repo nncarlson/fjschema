@@ -85,7 +85,7 @@ if(FJSCHEMA_BUILD_TESTING AND FJSCHEMA_TEST_PARAMETER_LIST)
   fjschema_add_parameter_list_adapter()
   add_executable(parameter_test test/parameters.F90)
   target_link_libraries(parameter_test PRIVATE fJSchema::parameter_list_adapter)
-  add_test(NAME fjschema.parameters COMMAND parameter_test ${CMAKE_CURRENT_SOURCE_DIR}/sample-schemas/mesh_2d.schema.json)
+  add_test(NAME fjschema.parameters COMMAND parameter_test ${CMAKE_CURRENT_SOURCE_DIR}/test/schemas/mesh_2d.schema.json)
 endif()
 
 if(PROJECT_IS_TOP_LEVEL)

@@ -31,7 +31,7 @@ Documentation
 * The :doc:`command-line reference <cli>` describes the accompanying
   ``fjschema`` utility for checking files from a shell.
 
-The repository_ includes `sample schemas`_ for simulation components.
+The source code is available in the GitHub repository_.
 Report problems on the `issue tracker`_.
 
 .. toctree::
