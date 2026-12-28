@@ -4,12 +4,16 @@
 program parameter_test
 
   use iso_fortran_env, only: int32, int64, real32, real64
-  use ieee_arithmetic, only: ieee_value, ieee_quiet_nan
+  use ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf
   use fjschema
   use parameter_list_schema_adapter, only: parameter_list_instance
   use parameter_list_type, only: parameter_list
   use parameter_list_json, only: parameters_from_json_string
   implicit none
+
+  type :: custom
+    integer :: id
+  end type
 
   type(compiled_schema) :: schema
   character(:), allocatable :: error
@@ -104,13 +108,121 @@ program parameter_test
   call values%set('bad', reshape([0.0_real64, ieee_value(0.0_real64, ieee_quiet_nan)], [1,2]))
   call schema%validate(parameter_list_instance(values), result)
   if (result%valid()) error stop 18
-  if (.not.result%failed() .or. index(result%message(),'#/bad/1/0') == 0) error stop 19
+  call expect_nonfinite('#/bad/1/0')
   call values%set('bad', reshape([0.0_real64], [1,1]))
   axis => values%sublist('sub')
-  call axis%set('z/~', (1.0, 1.0))
+  call axis%set('ignored', (1.0, 1.0))
+  call axis%set('z/~', ieee_value(0.0_real32, ieee_quiet_nan))
   call schema%validate(parameter_list_instance(values), result)
   if (result%valid()) error stop 20
-  if (.not.result%failed() .or. index(result%message(),'#/sub/z~1~0') == 0) error stop 21
+  call expect_nonfinite('#/sub/z~1~0')
+
+  call axis%set('z/~', 0.0_real32)
+  call axis%set('v', [1.0_real32, ieee_value(0.0_real32, ieee_quiet_nan)])
+  call schema%validate(parameter_list_instance(values), result)
+  call expect_nonfinite('#/sub/v/1')
+
+  block
+    type(parameter_list) :: reals
+    real(real64) :: inf
+    inf = ieee_value(0.0_real64, ieee_positive_inf)
+    call reals%set('scalar', inf)
+    call schema%validate(parameter_list_instance(reals), result)
+    call expect_nonfinite('#/scalar')
+    call reals%set('scalar', 0.0_real64)
+    call reals%set('vector', [inf])
+    call schema%validate(parameter_list_instance(reals), result)
+    call expect_nonfinite('#/vector/0')
+    call reals%set('vector', [0.0_real64])
+    call reals%set('matrix', reshape([0.0_real32, ieee_value(0.0_real32, ieee_quiet_nan)], [2,1]))
+    call schema%validate(parameter_list_instance(reals), result)
+    call expect_nonfinite('#/matrix/0/1')
+  end block
+
+  ! Unsupported members are absent even for name lookups and whole-object comparisons.
+  block
+    type(parameter_list) :: mixed
+
+    call mixed%set('z', (1.0, 1.0))
+    call mixed%set('custom', custom(1))
+    call compile('{"const":{}}')
+    call schema%validate(parameter_list_instance(mixed), result)
+    if (.not.result%valid()) error stop 23
+
+    call mixed%set('n', 3)
+    call mixed%set('v', [(1.0, 1.0)])
+    call mixed%set('empty', [complex ::])
+    call mixed%set('m', reshape([custom(2)], [1,1]))
+    axis => mixed%sublist('sub')
+    call axis%set('hidden', custom(3))
+    call mixed%set('tail', (2.0, 2.0))
+    call compile('{"const":{"n":3,"sub":{}},"minProperties":2,"maxProperties":2,'// &
+        '"required":["n","sub"],"propertyNames":{"enum":["n","sub"]},'// &
+        '"properties":{"n":true,"sub":true},"additionalProperties":false}')
+    call schema%validate(parameter_list_instance(mixed), result)
+    if (.not.result%valid()) error stop 24
+    call compile('{"required":["z"]}')
+    call schema%validate(parameter_list_instance(mixed), result)
+    if (result%valid() .or. result%failed() .or. index(result%message(),'/required') == 0) error stop 25
+    call compile('{"properties":{"n":{"minimum":4}}}')
+    call schema%validate(parameter_list_instance(mixed), result)
+    if (index(result%message(),'instance#/n') /= 1) error stop 26
+    if (.not.mixed%is_parameter('z')) error stop 27
+
+    call axis%set('visible', [integer ::])
+    call compile('{"const":{"n":3,"sub":{"visible":[]}}}')
+    call schema%validate(parameter_list_instance(mixed), result)
+    if (.not.result%valid()) error stop 28
+  end block
+
+  ! Optional properties can be hidden, but the original getter still sees them.
+  block
+    type(parameter_list) :: params
+    integer :: steps
+
+    call compile('{"properties":{"steps":{"type":"integer","minimum":1}},'// &
+        '"dependentRequired":{"steps":["size"]},'// &
+        '"dependentSchemas":{"steps":{"properties":{"size":{"minimum":1}}}}}')
+    call params%set('steps', 2)
+    call schema%validate(parameter_list_instance(params), result)
+    if (index(result%message(),'/dependentRequired/steps') == 0) error stop 29
+    call params%set('steps', (1.0, 2.0))
+    call schema%validate(parameter_list_instance(params), result)
+    if (.not.result%valid()) error stop 30
+    call params%get('steps', steps, stat=stat, default=100)
+    if (stat == 0) error stop 31
+    call params%set('size', 0)
+    call schema%validate(parameter_list_instance(params), result)
+    if (.not.result%valid()) error stop 36
+    call params%set('steps', 2)
+    call schema%validate(parameter_list_instance(params), result)
+    if (index(result%message(),'/dependentSchemas/steps/properties/size/minimum') == 0) error stop 37
+    call params%set('size', 1)
+    call schema%validate(parameter_list_instance(params), result)
+    if (.not.result%valid()) error stop 32
+    call compile('{"required":["steps"]}')
+    call schema%validate(parameter_list_instance(params), result)
+    if (.not.result%valid()) error stop 33
+  end block
+
+  block
+    type(parameter_list) :: empty
+    call empty%set('rows', reshape([real(real32) ::], [0,2]))
+    call empty%set('columns', reshape([integer ::], [2,0]))
+    call empty%set('hidden', reshape([complex ::], [0,2]))
+    call compile('{"const":{"rows":[[],[]],"columns":[]}}')
+    call schema%validate(parameter_list_instance(empty), result)
+    if (.not.result%valid()) error stop 34
+  end block
+
+  call check_mapping(1_int32, '1')
+  call check_mapping(2_int64, '2')
+  call check_mapping(3.5_real32, '3.5')
+  call check_mapping(4.5_real64, '4.5')
+  call check_mapping(.true., 'true')
+  call check_mapping('ab', '"ab"')
+  call check_mapping((1.0, 2.0))
+  call check_mapping(custom(1))
 
   ! A component validates only its own sublist. No default is inserted.
   call get_command_argument(1, length=n)
@@ -136,6 +248,36 @@ program parameter_test
   if (.not.result%valid() .or. len(result%message()) /= 0) error stop 8
 
 contains
+
+  subroutine expect_nonfinite(path)
+    character(*), intent(in) :: path
+
+    if (.not.result%failed()) error stop 35
+    if (index(result%message(),'runtime/instance ') /= 1) error stop result%message()
+    if (index(result%message(),path) == 0) error stop result%message()
+  end subroutine expect_nonfinite
+
+
+  ! Each type must have the same visibility at all three ranks.
+  subroutine check_mapping(value, json)
+    class(*), intent(in) :: value
+    character(*), optional, intent(in) :: json
+    type(parameter_list) :: params
+    class(*), allocatable :: v(:), m(:,:)
+
+    allocate(v(1), m(1,1), source=value)
+    call params%set('s', value)
+    call params%set('v', v)
+    call params%set('m', m)
+    if (present(json)) then
+      call compile('{"const":{"s":'//json//',"v":['//json//'],"m":[['//json//']]}}')
+    else
+      call compile('{"const":{}}')
+    end if
+    call schema%validate(parameter_list_instance(params), result)
+    if (.not.result%valid()) error stop result%message()
+  end subroutine check_mapping
+
 
   subroutine compile(text)
     character(*), intent(in) :: text

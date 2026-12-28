@@ -15,6 +15,11 @@ module parameter_list_schema_adapter
 
   integer, parameter :: list_object=1, vector=2, matrix=3
 
+
+  interface supported
+    module procedure supported_scalar, supported_vector, supported_matrix
+  end interface
+
   ! A parameter list presents an object. Each traversal copies its
   ! initial iterator, sharing the list storage with the caller.
   type, extends(object_view) :: list_view
@@ -59,8 +64,7 @@ contains
     allocate(parameter_iterator :: it)
     select type (it)
     type is (parameter_iterator)
-      it%source = list_object
-      it%list = this%first
+      call start_list(this, it)
     end select
   end subroutine begin_list
 
@@ -84,7 +88,7 @@ contains
     character(:), allocatable :: path
 
     call check_parameters(this, path)
-    if (allocated(path)) errmsg = 'Unsupported parameter type or nonfinite number at #'//path
+    if (allocated(path)) errmsg = 'Nonfinite number at #'//path
   end subroutine check_view
 
 
@@ -110,6 +114,7 @@ contains
     select case (this%source)
     case (list_object)
       call this%list%next
+      call skip_unsupported(this%list)
     case (vector, matrix)
       this%position = this%position + 1
     end select
@@ -124,16 +129,96 @@ contains
   end function name
 
 
+  subroutine start_list(value, it)
+    class(list_view), intent(in) :: value
+    type(parameter_iterator), intent(out) :: it
+
+    it%source = list_object
+    it%list = value%first
+    call skip_unsupported(it%list)
+  end subroutine start_list
+
+
+  ! Filter before exposing the name, even for lookups that never call value().
+  subroutine skip_unsupported(list)
+    type(parameter_list_iterator), intent(inout) :: list
+
+    do while (.not.list%at_end())
+      if (list%is_sublist()) return
+      if (list%is_scalar()) then
+        if (supported(list%scalar())) return
+      else if (list%is_vector()) then
+        if (supported(list%vector())) return
+      else if (list%is_matrix()) then
+        if (supported(list%matrix())) return
+      end if
+      call list%next
+    end do
+  end subroutine skip_unsupported
+
+
+  ! Apply the same type mapping at each rank, including zero-sized arrays.
+  ! Finiteness is a separate check on values of supported real types.
+  logical function supported_scalar(value)
+    class(*), intent(in) :: value
+
+    supported_scalar = .true.
+    select type (value)
+    type is (integer(int32))
+    type is (integer(int64))
+    type is (real(real32))
+    type is (real(real64))
+    type is (logical)
+    type is (character(*))
+    class default
+      supported_scalar = .false.
+    end select
+  end function supported_scalar
+
+
+  logical function supported_vector(value)
+    class(*), intent(in) :: value(:)
+
+    supported_vector = .true.
+    select type (value)
+    type is (integer(int32))
+    type is (integer(int64))
+    type is (real(real32))
+    type is (real(real64))
+    type is (logical)
+    type is (character(*))
+    class default
+      supported_vector = .false.
+    end select
+  end function supported_vector
+
+
+  logical function supported_matrix(value)
+    class(*), intent(in) :: value(:,:)
+
+    supported_matrix = .true.
+    select type (value)
+    type is (integer(int32))
+    type is (integer(int64))
+    type is (real(real32))
+    type is (real(real64))
+    type is (logical)
+    type is (character(*))
+    class default
+      supported_matrix = .false.
+    end select
+  end function supported_matrix
+
+
   function child_value(this) result(view)
     class(parameter_iterator), target, intent(inout) :: this
     class(instance_view), pointer :: view
 
     type(parameter_list), pointer :: sublist
-    class(*), pointer :: scalar, v(:), a2(:,:)
+    class(*), pointer :: scalar
+    class(*), pointer :: v(:)
+    class(*), pointer :: a2(:,:)
 
-    ! An unsupported child returns a disassociated pointer during the
-    ! representation check. Evaluation starts only after that check passes.
-    nullify(view)
     select case (this%source)
     case (list_object)
       if (this%list%is_sublist()) then
@@ -153,6 +238,8 @@ contains
         this%array%columns => a2
         nullify(this%array%values)
         view => this%array
+      else
+        error stop 'ParameterList adapter: unexpected member rank'
       end if
     case (matrix)
       ! Parameter List stores successive inner JSON arrays in successive columns.
@@ -173,89 +260,67 @@ contains
       class default
         view => scalar_view(this, a(this%position))
       end select
+    case default
+      error stop 'ParameterList adapter: unknown iterator source'
     end select
   end function child_value
 
-  ! A program can insert non-JSON values even though the JSON reader cannot.
-  ! Check representability before trying alternatives so an unsupported
-  ! value cannot turn into an ordinary mismatch inside "not" or "anyOf".
-  ! Form a path only on failure. The caller's sublist is the path root.
+
+  ! Inspect real storage directly before evaluation. Build a JSON Pointer
+  ! only on failure, relative to the supplied list.
   recursive subroutine check_parameters(value, path)
-    class(instance_view), intent(in) :: value
+    type(list_view), intent(in) :: value
     character(:), allocatable, intent(out) :: path
-    class(instance_view), pointer :: child
-    type(parameter_iterator), target :: it
-    integer(int64) :: i
+    type(parameter_iterator) :: it
+    integer(int64) :: i, ij(2)
+    class(*), pointer :: scalar, v(:), a2(:,:)
 
-    select type (value)
-    class is (list_view)
-      it%source = list_object
-      it%list = value%first
-    class is (parameter_array)
-      it%source = merge(matrix, vector, associated(value%columns))
-      it%data = value
-      ! Integral, logical and character arrays require only a type check.
-      ! Check real arrays in place, retaining JSON indices for nonfinite values.
-      if (it%source == matrix) then
-        select type (a => it%data%columns)
-        type is (integer(int32))
-          return
-        type is (integer(int64))
-          return
-        type is (logical)
-          return
-        type is (character(*))
-          return
-        type is (real(real32))
-          if (all(ieee_is_finite(a))) return
-        type is (real(real64))
-          if (all(ieee_is_finite(a))) return
-        class default
-          path = ''
-          return
-        end select
-      else
-        select type (a => it%data%values)
-        type is (integer(int32))
-          return
-        type is (integer(int64))
-          return
-        type is (logical)
-          return
-        type is (character(*))
-          return
-        type is (real(real32))
-          if (all(ieee_is_finite(a))) return
-        type is (real(real64))
-          if (all(ieee_is_finite(a))) return
-        class default
-          path = ''
-          return
-        end select
-      end if
-    class default
-      return
-    end select
-
-    ! Examine individual children for lists and to locate a nonfinite
-    ! element in an array. Only a failed check needs a JSON Pointer.
-    i = 0
+    call start_list(value, it)
     do while (.not.it%at_end())
-      child => it%value()
-      if (associated(child)) then
-        call check_parameters(child, path)
-      else
-        path = ''
+      if (it%list%is_sublist()) then
+        call check_parameters(parameter_list_instance(it%list%sublist()), path)
+      else if (it%list%is_scalar()) then
+        scalar => it%list%scalar()
+        select type (a => scalar)
+        type is (real(real32))
+          if (.not.ieee_is_finite(a)) path = ''
+        type is (real(real64))
+          if (.not.ieee_is_finite(a)) path = ''
+        end select
+      else if (it%list%is_vector()) then
+        v => it%list%vector()
+        select type (a => v)
+        type is (real(real32))
+          if (.not.all(ieee_is_finite(a))) then
+            i = findloc(ieee_is_finite(a), .false., dim=1, kind=int64)
+            path = index_token(i-1)
+          end if
+        type is (real(real64))
+          if (.not.all(ieee_is_finite(a))) then
+            i = findloc(ieee_is_finite(a), .false., dim=1, kind=int64)
+            path = index_token(i-1)
+          end if
+        end select
+      else if (it%list%is_matrix()) then
+        ! Each column is an inner JSON array.
+        a2 => it%list%matrix()
+        select type (a => a2)
+        type is (real(real32))
+          if (.not.all(ieee_is_finite(a))) then
+            ij = findloc(ieee_is_finite(a), .false., kind=int64)
+            path = index_token(ij(2)-1)//index_token(ij(1)-1)
+          end if
+        type is (real(real64))
+          if (.not.all(ieee_is_finite(a))) then
+            ij = findloc(ieee_is_finite(a), .false., kind=int64)
+            path = index_token(ij(2)-1)//index_token(ij(1)-1)
+          end if
+        end select
       end if
       if (allocated(path)) then
-        if (it%source == list_object) then
-          path = token(it%name())//path
-        else
-          path = index_token(i)//path
-        end if
+        path = token(it%name())//path
         return
       end if
-      i = i + 1
       call it%next
     end do
   end subroutine check_parameters
@@ -274,7 +339,6 @@ contains
     class(*), target, intent(in) :: value
     class(instance_view), pointer :: view
 
-    nullify(view)
     select type (value)
     type is (integer(int32))
       view => this%numeric
@@ -283,11 +347,9 @@ contains
       view => this%numeric
       this%numeric%value = number(integral_storage=.true., i=value)
     type is (real(real32))
-      if (.not.ieee_is_finite(value)) return
       view => this%numeric
       this%numeric%value = number(r=real(value,real64))
     type is (real(real64))
-      if (.not.ieee_is_finite(value)) return
       view => this%numeric
       this%numeric%value = number(r=value)
     type is (logical)
@@ -296,6 +358,8 @@ contains
     type is (character(*))
       view => this%string
       this%string%value => value
+    class default
+      error stop 'ParameterList adapter: unexpected scalar type after filtering'
     end select
   end function scalar_view
 end module parameter_list_schema_adapter

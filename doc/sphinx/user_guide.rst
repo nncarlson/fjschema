@@ -266,11 +266,29 @@ Validation uses the stored values. Integer conversions already performed by the
 reader cannot be undone. Fixed-length character elements include all padding in
 equality and code-point counts. Put common element constraints under ``items``.
 
-Programs can also construct lists containing values outside this mapping.
-Before evaluating the schema, the adapter checks the supplied subtree for
-unsupported types and nonfinite reals, including real array elements. These
-yield a ``runtime/instance`` diagnostic at the offending location. This check
-also applies to members the schema leaves unconstrained.
+A program can add parameters of other types, such as complex numbers or
+application-defined types. The adapter omits these parameters from the
+object it presents to the validator. For example, a complex parameter
+named ``z`` cannot satisfy ``required: ["z"]`` and does not count as an
+additional property. The same rule applies to entire vectors and matrices
+of unsupported types. A sublist whose members are all omitted appears as
+an empty object. Validation leaves the original list unchanged.
+
+Successful validation applies only to the object the adapter presents.
+It does not guarantee that a particular Fortran ``get`` call will succeed.
+For example, a real value of ``3.0`` satisfies an integer schema, but an
+integer getter requires a stored integer of the requested kind.
+
+If an optional integer parameter ``steps`` holds a complex value, the
+validator sees no ``steps`` property. ParameterList still finds the value,
+so ``call params%get('steps', steps, default=100)`` reports a type mismatch.
+The default applies only when the parameter is absent from the list.
+Use distinct names for application-specific data or pass ``stat`` to
+``get`` and check the result.
+
+Nonfinite reals, including array elements, cause a ``runtime/instance``
+diagnostic at the offending location. The adapter checks the supplied
+subtree before evaluating the schema, even for unconstrained members.
 
 See `the parameter tests`_
 for examples comparing the two readers and revalidating a modified mesh

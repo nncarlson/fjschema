@@ -80,8 +80,13 @@ where the validator never calls it.
 Check for unrepresentable values
 --------------------------------
 
-If your container can hold a value with no JSON representation, override
-``check``. Inspect the entire subtree before validation. A schema may
+Decide which members your adapter exposes. For example, the ParameterList
+adapter skips parameters of unsupported types during iteration, before
+returning their names. This keeps property lookups and counts consistent
+with the values the validator can inspect.
+
+If an exposed member can hold an invalid value, override ``check`` and
+inspect the entire subtree before validation. A schema may
 leave a member unconstrained or accept the input without visiting any
 children. In either case the adapter must still reject a nonfinite value.
 
