@@ -4,7 +4,6 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_ext"))
 extensions = ["method_doc"]
-exclude_patterns = ["user_guide.rst"]
 
 project = "fJSchema"
 author = "Neil N. Carlson"
@@ -45,13 +44,9 @@ rst_epilog = f"""
 .. _Repository: {repo}
 .. _Examples: {repo}/tree/{source_ref}/example
 .. _Issue tracker: {repo}/issues
-.. _Sample schemas: {repo}/tree/{source_ref}/test/schemas
 .. _meta-schema: {repo}/blob/{source_ref}/fjschema-meta-schema.json
 .. _fjschema_instance: {repo}/blob/{source_ref}/src/fjschema_instance.F90
 .. _vector adapter: {repo}/blob/{source_ref}/test/fjschema_vector_adapter.F90
 .. _adapter: {repo}/blob/{source_ref}/adapters/parameter-list/src/parameter_list_schema_adapter.F90
 .. _the parameter tests: {repo}/blob/{source_ref}/test/parameters.F90
-.. _compilation test: {repo}/blob/{source_ref}/test/sample_schemas.py
-.. _VOF integration test: {repo}/blob/{source_ref}/test/vof.py
-.. _mesh integration test: {repo}/blob/{source_ref}/test/mesh.py
 """
