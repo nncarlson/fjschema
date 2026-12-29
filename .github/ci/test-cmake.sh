@@ -22,7 +22,7 @@ check_install() {
     else
         "$prefix/bin/fjschema" "$prefix/share/fjschema/fjschema-meta-schema.json" fjschema-meta-schema.json
     fi
-    cmake -S test/consumer -B "$work/$1-consumer" -DCMAKE_PREFIX_PATH="$prefix${2:+;$2}"
+    cmake -S test/packaging -B "$work/$1-consumer" -DCMAKE_PREFIX_PATH="$prefix${2:+;$2}"
     build_and_test "$work/$1-consumer"
 }
 
@@ -62,15 +62,15 @@ embedded_options=(
     "-DFETCHCONTENT_SOURCE_DIR_FYAJL=$work/standalone/_deps/fyajl-src"
 )
 echo "::group::Embedded build and optional tests"
-cmake -S test/consumer -B "$work/embedded" "${embedded_options[@]}"
+cmake -S test/packaging -B "$work/embedded" "${embedded_options[@]}"
 build_and_test "$work/embedded"
 check_install embedded
-cmake -S test/consumer -B "$work/embedded" -DFJSCHEMA_BUILD_TESTING=ON
+cmake -S test/packaging -B "$work/embedded" -DFJSCHEMA_BUILD_TESTING=ON
 build_and_test "$work/embedded" -R '^fjschema[.]'
 echo "::endgroup::"
 
 echo "::group::Embedded build with EXCLUDE_FROM_ALL"
-cmake -S test/consumer -B "$work/excluded" "${embedded_options[@]}" -DEXCLUDE_FJSCHEMA=ON
+cmake -S test/packaging -B "$work/excluded" "${embedded_options[@]}" -DEXCLUDE_FJSCHEMA=ON
 build_and_test "$work/excluded"
 cmake --install "$work/excluded" --prefix "$work/excluded-install"
 test ! -s "$work/excluded/install_manifest.txt"

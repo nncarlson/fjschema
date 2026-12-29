@@ -1,38 +1,25 @@
 fJSchema installation guide
 ============================
 
-To try fJSchema without installing it, follow :ref:`build-install`.
-For a Fortran application, you can also :ref:`embed the library <embed>`
-with CMake or :ref:`use fpm <fpm>` without installing fJSchema first.
+fJSchema can be built as a standalone library or compiled as a
+dependency of your application. Both CMake and the Fortran Package Manager
+(fpm) are supported. A separate library installation is optional.
+
+For instructions on using fJSchema with ParameterList, see the
+:doc:`parameter_list_adapter`.
 
 Prerequisites
 -------------
 
-Use a Fortran 2018 compiler and its companion C compiler on a system with POSIX
-``realpath`` and ``stat``. The fYAJL parser requires the Fortran 2018
-IEEE floating-point mode interfaces.
+Use a Fortran 2018 compiler and companion C compiler on a system with
+POSIX ``realpath`` and ``stat``. CMake builds require CMake 3.21 or newer.
+The fpm build has been tested with fpm 0.13.0.
 
-.. list-table::
-   :header-rows: 1
-
-   * - Fortran compiler
-     - Minimum supported version
-   * - GNU Fortran (``gfortran``)
-     - 15
-   * - Intel Fortran (``ifx``)
-     - 2026.0
-   * - LLVM Flang (``flang``)
-     - 21.1
-   * - NAG Fortran (``nagfor``)
-     - 7.2
-
-Choose one of the following build systems.
-
-* CMake 3.21 or newer
-* Fortran Package Manager (fpm), tested with 0.13.0
+fJSchema has been tested with GNU Fortran 15 and 16, NAG Fortran 7.2,
+Intel oneAPI ifx 2026, and LLVM Flang 21–23.
 
 Standalone CMake builds require Python 3 for the command-line tests.
-Embedded builds and fpm need Python only if you include those tests.
+Embedded builds require Python only when testing is enabled.
 
 fJSchema requires **PCRE2 10.33 or later** for regular expression matching.
 Ensure that the PCRE2 development package for your system is installed.
@@ -103,6 +90,12 @@ from the source directory.
 To see the result of each individual test case, run
 ``ctest --test-dir build -V``.
 
+To test the :ref:`ParameterList adapter <parameter-list>`, configure
+with ``-DFJSCHEMA_TEST_PARAMETER_LIST=ON`` and include the ParameterList
+and fYAJL installation prefixes in ``CMAKE_PREFIX_PATH``. The test uses
+the same fYAJL target for both readers. This option is only for running
+fJSchema's integration test.
+
 To use an existing fYAJL installation, add
 ``-DCMAKE_PREFIX_PATH=/path/to/fyajl`` to the first command, replacing
 ``/path/to/fyajl`` with the fYAJL installation prefix. To make configuration
@@ -116,19 +109,12 @@ use position-independent code by default. To disable it, add
 ``-DCMAKE_POSITION_INDEPENDENT_CODE=OFF``. Use a separate build directory
 when changing compilers.
 
-The standalone build includes the Examples_ in the CTest suite.
-To try the first program from the source directory, run
+To install fJSchema, replace ``/path/to/install`` with your installation
+prefix and run
 
 .. code-block:: sh
 
-   build/example/validate_file
-
-If you want to install fJSchema, replace ``$HOME/local`` in the following
-command with your preferred installation prefix.
-
-.. code-block:: sh
-
-   cmake --install build --prefix "$HOME/local"
+   cmake --install build --prefix /path/to/install
 
 If CMake downloaded fYAJL, this command installs it under the same
 prefix as fJSchema. If CMake found an existing fYAJL installation,
@@ -137,76 +123,125 @@ it leaves it unchanged.
 The installation includes the :doc:`fjschema command <cli>` in
 ``bin`` and the meta-schema in ``share/fjschema``.
 
+See Examples_ for instructions on running the programs built by CMake.
+
 Verify the installation
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-Build the supplied Fortran application from the fJSchema source directory.
-It reads JSON, compiles a schema and matches a Unicode string against a
-regular expression.
-
-If fYAJL is installed separately, include its prefix in
-``CMAKE_PREFIX_PATH`` as well.
+A small CMake consumer is provided in ``test/packaging``. After installing
+with CMake, run the following from the fJSchema source directory.
 
 .. code-block:: sh
 
-   cmake -S test/consumer -B build/consumer -DCMAKE_PREFIX_PATH="$HOME/local"
+   cmake -S test/packaging -B build/consumer \
+     -DCMAKE_PREFIX_PATH=/path/to/install
    cmake --build build/consumer
    ctest --test-dir build/consumer --output-on-failure
+
+If fYAJL is installed separately and CMake cannot find it, include both
+installation prefixes in ``CMAKE_PREFIX_PATH`` as shown in
+`Use an installed library`_.
+
+This exercises the installed package's module paths and link dependencies
+by building and running a program that reads JSON, compiles a schema and
+matches a Unicode string against a regular expression.
 
 Using fJSchema in your CMake project
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Use the installed library
-^^^^^^^^^^^^^^^^^^^^^^^^^
+Use an installed library
+^^^^^^^^^^^^^^^^^^^^^^^^
 
-The library and Fortran modules are installed in ``lib`` and the CMake
-package in ``lib/cmake/fJSchema``. For an application in ``main.F90``, use
-the following ``CMakeLists.txt``.
+Build your application with the same Fortran compiler used to build
+fJSchema and fYAJL. Use compatible compiler options across all three
+builds. With Intel Fortran, use the same module procedure naming
+convention throughout.
+
+Add the following to your application's ``CMakeLists.txt``.
 
 .. code-block:: cmake
 
    cmake_minimum_required(VERSION 3.21)
    project(MyApp LANGUAGES Fortran)
+
    find_package(fJSchema CONFIG REQUIRED)
    add_executable(my_app main.F90)
    target_link_libraries(my_app PRIVATE fJSchema::fjschema)
 
-The target supplies the module search paths and link dependencies.
-Configure from the application source directory.
+Your application does not need to link explicitly against fYAJL or PCRE2.
+``fJSchema::fjschema`` supplies the link dependencies and Fortran module
+search paths.
+
+When you configure the application, CMake must be able to find both
+fJSchema and fYAJL. If you installed them under the same prefix, supply
+that prefix once.
 
 .. code-block:: sh
 
-   cmake -S . -B build -DCMAKE_PREFIX_PATH="$HOME/local"
+   cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/install
    cmake --build build
 
-If fYAJL is installed separately, list both prefixes, for example
-``-DCMAKE_PREFIX_PATH="$HOME/local;/opt/fyajl"``. Package discovery never
-downloads fYAJL. A static fJSchema installation also needs PCRE2 at
-application link time.
+If fYAJL is installed elsewhere and CMake cannot find it automatically,
+include both installation prefixes in ``CMAKE_PREFIX_PATH``.
+
+.. code-block:: sh
+
+   cmake -S . -B build \
+     '-DCMAKE_PREFIX_PATH=/path/to/install;/path/to/fyajl'
+
+``find_package(fJSchema)`` never downloads fYAJL. If you installed fJSchema
+as a static library, CMake must also find PCRE2 when configuring your
+application.
 
 .. _embed:
 
 Build as part of an application
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Place the source tree in ``external/fjschema`` in your application.
-Replace the ``find_package`` call above with
+Place the fJSchema source tree in ``external/fjschema`` within your
+application. You can use a Git submodule or unpack a release archive
+there. Then add the directory to your application's ``CMakeLists.txt``.
 
 .. code-block:: cmake
 
+   cmake_minimum_required(VERSION 3.21)
+   project(MyApp LANGUAGES Fortran)
+
    add_subdirectory(external/fjschema)
+   add_executable(my_app main.F90)
+   target_link_libraries(my_app PRIVATE fJSchema::fjschema)
 
-The same ``fJSchema::fjschema`` target is available when adding the source
-through ``FetchContent``. The parent controls ``BUILD_SHARED_LIBS`` and
-``CMAKE_POSITION_INDEPENDENT_CODE``. Installing the parent also installs
-fJSchema and any fYAJL it fetched. To omit them from the installation,
-use ``add_subdirectory(external/fjschema EXCLUDE_FROM_ALL)``. Linking to
-the target still builds the library. If you distribute a shared build,
-make sure the libraries are available at runtime.
+This builds the library with the application's compiler and makes its
+module search paths available through the same target as an installed
+package. No separate installation is required. The same embedded-build
+behavior applies when you add the source tree through CMake's
+``FetchContent`` mechanism.
 
-Embedded builds omit the command and tests by default. Set
-``FJSCHEMA_BUILD_CLI`` to ``ON`` before adding the directory to build and
-install the command. To include the tests, use
+Embedded builds omit the command and tests by default. They always omit
+examples and documentation. They inherit the parent project's
+``BUILD_SHARED_LIBS`` and ``CMAKE_POSITION_INDEPENDENT_CODE`` settings.
+
+Installing the application also installs fJSchema and any fYAJL that
+fJSchema fetched. To omit both from the installation, use the following
+form of ``add_subdirectory``.
+
+.. code-block:: cmake
+
+   add_subdirectory(external/fjschema EXCLUDE_FROM_ALL)
+
+``EXCLUDE_FROM_ALL`` also excludes fJSchema targets from the application's
+default build. CMake still builds the library because the application
+links to it.
+
+If you build shared libraries, make sure the installed application can
+locate them at runtime.
+
+To build and install the ``fjschema`` command, set ``FJSCHEMA_BUILD_CLI``
+to ``ON`` before adding the subdirectory and omit ``EXCLUDE_FROM_ALL``.
+
+To include fJSchema's tests in the application's test suite, enable
+testing at the top level and set the test option before adding the
+subdirectory.
 
 .. code-block:: cmake
 
@@ -214,164 +249,115 @@ install the command. To include the tests, use
    set(FJSCHEMA_BUILD_TESTING ON)
    add_subdirectory(external/fjschema)
 
-Tests build the command for their own use. Run them with
-``ctest --test-dir build -R '^fjschema[.]' --output-on-failure``.
+Enabling tests also builds the command for their use. Only
+``FJSCHEMA_BUILD_CLI`` enables its installation. If you use
+``EXCLUDE_FROM_ALL``, build the test executables and the command
+explicitly before running CTest.
+
+The test names begin with ``fjschema.``. To run just these tests, use
+
+.. code-block:: sh
+
+   ctest --test-dir build -R '^fjschema[.]' --output-on-failure
+
 Both options apply only to embedded builds. Standalone builds always
-include the command, examples and core tests. Embedded builds omit
-the examples.
-
-.. _cmake-parameter-list:
-
-Use the ParameterList adapter
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-To :ref:`validate a parameter list <parameter-list>`, link your application
-to the adapter target. With installed packages, use
-
-.. code-block:: cmake
-
-   find_package(fJSchema CONFIG REQUIRED)
-   fjschema_add_parameter_list_adapter()
-
-   add_executable(my_app main.F90)
-   target_link_libraries(my_app PRIVATE fJSchema::parameter_list_adapter)
-
-The helper reuses an existing ``ParameterList::parameter_list`` target.
-Otherwise it calls ``find_package(ParameterList CONFIG REQUIRED)``.
-Include the ParameterList installation prefix in ``CMAKE_PREFIX_PATH``
-if needed. The adapter target supplies both libraries and their Fortran
-module search paths.
-
-The same helper is available after ``add_subdirectory(external/fjschema)``.
-If you embed both libraries, add both source directories before calling
-the helper. Use a single fYAJL target for both readers.
-
-The CMake installation includes the adapter source. The helper compiles
-it once in your project as a static library with its own module directory.
-Several executables can link to this target. Projects that do not call
-the helper have no dependency on ParameterList.
+include the command, examples and core tests.
 
 .. _fyajl-provider:
 
 Choose how CMake obtains fYAJL
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-If a parent project provides ``fYAJL::fyajl``, fJSchema always reuses it.
-The parent is then responsible for providing a compatible 2.x library
-and arranging its installation. Otherwise ``FJSCHEMA_FYAJL_PROVIDER``
-selects one of three modes.
+If the parent project already defines ``fYAJL::fyajl``, fJSchema reuses
+that target in every provider mode. The parent is responsible for
+supplying a compatible fYAJL 2.x target and arranging for its
+installation if needed.
 
-``AUTO`` (default)
-   Look for an installed fYAJL 2.x package. If none is found, fetch and
-   build v2.1.1.
+Otherwise, set ``FJSCHEMA_FYAJL_PROVIDER`` when configuring.
 
-``SYSTEM``
-   Require an installed package. For example, to use a local installation
-   without downloading anything, configure with
+.. list-table::
+   :header-rows: 1
+   :widths: 15 85
 
-   .. code-block:: sh
+   * - Setting
+     - Behavior
+   * - ``AUTO``
+     - Default. Search for an installed fYAJL 2.x package. Fetch and build
+       v2.1.1 if no suitable package is found.
+   * - ``SYSTEM``
+     - Require an installed fYAJL 2.x package. Do not download it.
+   * - ``FETCH``
+     - Build fYAJL from source without searching for an installed package.
 
-      cmake -S . -B build -DFJSCHEMA_FYAJL_PROVIDER=SYSTEM \
-        -DCMAKE_PREFIX_PATH=/path/to/fyajl-install
-
-``FETCH``
-   Build the pinned release from source. For an offline build, point
-   CMake to an unpacked fYAJL v2.1.1 source tree.
-
-   .. code-block:: sh
-
-      cmake -S . -B build -DFJSCHEMA_FYAJL_PROVIDER=FETCH \
-        -DFETCHCONTENT_SOURCE_DIR_FYAJL=/path/to/fyajl-source
-
-Optional builds
-~~~~~~~~~~~~~~~
-
-To test the :ref:`Parameter List adapter <parameter-list>`, configure
-with ``-DFJSCHEMA_TEST_PARAMETER_LIST=ON`` and include the ParameterList
-and fYAJL installation prefixes in ``CMAKE_PREFIX_PATH``. The test uses
-the same fYAJL target for both readers. This option is only for running
-fJSchema's integration test.
-
-To build this documentation locally, install the Python requirements
-in a virtual environment and run
+To reuse an existing installation, specify its prefix when configuring.
 
 .. code-block:: sh
 
-   python -m pip install -r doc/sphinx/requirements.txt
-   cmake -S . -B build -DBUILD_HTML=ON
-   cmake --build build --target fjschema-doc
+   cmake -S . -B build \
+     -DFJSCHEMA_FYAJL_PROVIDER=SYSTEM \
+     -DCMAKE_PREFIX_PATH=/path/to/fyajl \
+     -DCMAKE_INSTALL_PREFIX=/path/to/install
 
-Open ``build/html/index.html``. The documentation build also generates
-``build/man/fjschema.1``. With ``BUILD_HTML=ON``, installation includes
-this manual page in ``share/man/man1``.
+For an offline CMake build, supply a local fYAJL v2.1.1 source tree.
+
+.. code-block:: sh
+
+   cmake -S . -B build \
+     -DFJSCHEMA_FYAJL_PROVIDER=FETCH \
+     -DFETCHCONTENT_SOURCE_DIR_FYAJL=/path/to/fyajl-source
+
+The source-tree override avoids downloading fYAJL. The local tree must
+already contain the required source.
+
+Installing fJSchema also installs fetched fYAJL and can overwrite an
+existing fYAJL installation in the destination prefix. To reuse it,
+select ``SYSTEM`` and identify its prefix at configuration time.
+Passing a new prefix only to ``cmake --install`` does not change the
+dependency selected during configuration.
 
 .. _fpm:
 
-Fortran Package Manager
------------------------
+fpm
+---
 
 Use as an application dependency
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-For a local checkout, add the following to your application's ``fpm.toml``.
-The path is relative to that manifest.
+To use a release of fJSchema, add the following dependency to your
+application's ``fpm.toml``.
+
+.. code-block:: toml
+
+   [dependencies]
+   fjschema = { git = "https://github.com/nncarlson/fjschema.git", tag = "v0.9.0" }
+
+Alternatively, specify a local source tree using a path relative to
+the application's ``fpm.toml``.
 
 .. code-block:: toml
 
    [dependencies]
    fjschema = { path = "external/fjschema" }
 
-To track the development branch instead, use
+Your application can then ``use fjschema`` without a separate installation.
 
-.. code-block:: toml
-
-   [dependencies]
-   fjschema = { git = "https://github.com/nncarlson/fjschema.git", branch = "master" }
-
-Your application can now ``use fjschema``. Even with a local fJSchema
-checkout, fpm fetches fYAJL v2.1.1 from GitHub. The manifest selects
-the PCRE2 link option for each supported compiler.
-
-.. _fpm-parameter-list:
-
-Use the ParameterList adapter
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-With fpm 0.13, use a local checkout or unpacked source archive of
-fJSchema. A Git dependency cannot select a package in a subdirectory
-of the repository. Keep the source tree intact and point your application's
-``fpm.toml`` at the nested package.
-
-.. code-block:: toml
-
-   [dependencies]
-   fjschema-parameter-list = { path = "external/fjschema/adapters/parameter-list" }
-
-This single dependency supplies the :ref:`adapter <parameter-list>`,
-fJSchema from the same source tree and ParameterList v1.0.0 from GitHub.
+The fJSchema manifest declares fYAJL at Git tag ``v2.1.1``. The fpm build
+fetches this dependency automatically, even when fJSchema itself is a
+local path dependency. The manifest also selects the PCRE2 link option
+for each of the compilers listed above.
 
 Build and test fJSchema
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-From the fJSchema source directory, run
+From the fJSchema source directory, build the library and run its tests.
 
 .. code-block:: sh
 
    fpm build
    fpm test
-   fpm run --example validate_file
 
-See Examples_ for a walkthrough of the programs. ``fpm test`` runs the
-lifetime, registry and vector adapter tests. Run the command-line tests
-and then a separate application that depends only on fJSchema with
+See Examples_ for instructions on running the programs with fpm.
 
-.. code-block:: sh
-
-   for suite in check meta_schema mesh vof sample_schemas; do
-     fpm run --runner "python3 test/$suite.py"
-   done
-   (cd test/fpm-consumer && fpm run)
-
-Use ``fpm install --prefix "$HOME/local"`` to install the command, library
+Use ``fpm install --prefix /path/to/install`` to install the command, library
 and modules. The meta-schema remains in the source tree. Use the CMake
 installation if you need the CMake package.

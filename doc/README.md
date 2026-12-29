@@ -20,7 +20,7 @@ workflow** and select the branch or tag to publish. Each deployment
 replaces the site at <https://nncarlson.github.io/fjschema/>.
 A push by itself only runs the checks.
 
-Before publishing a release, check the compiler table and dependency
+Before publishing a release, check the list of tested compilers and dependency
 versions in the [installation guide](sphinx/installation_guide.rst).
 The site reads `VERSION` and uses the matching release tag for source
 links when building that tag. Development builds link to `master`.

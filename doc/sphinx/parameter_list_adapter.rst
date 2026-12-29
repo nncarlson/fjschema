@@ -21,11 +21,52 @@ The adapter requires both fJSchema and ParameterList. It is supplied
 separately from the core library; using fJSchema alone does not require
 ParameterList.
 
-For CMake, link the target ``fJSchema::parameter_list_adapter`` after
-calling ``fjschema_add_parameter_list_adapter()``. With fpm, use the
-nested ``fjschema-parameter-list`` package. The installation guide gives
-the complete :ref:`CMake <cmake-parameter-list>` and
-:ref:`fpm <fpm-parameter-list>` instructions.
+.. _cmake-parameter-list:
+
+CMake
+~~~~~
+
+Link your application to the adapter target. With installed packages, use
+
+.. code-block:: cmake
+
+   find_package(fJSchema CONFIG REQUIRED)
+   fjschema_add_parameter_list_adapter()
+
+   add_executable(my_app main.F90)
+   target_link_libraries(my_app PRIVATE fJSchema::parameter_list_adapter)
+
+The helper reuses an existing ``ParameterList::parameter_list`` target.
+Otherwise it calls ``find_package(ParameterList CONFIG REQUIRED)``.
+Include the ParameterList installation prefix in ``CMAKE_PREFIX_PATH``
+if needed. The adapter target supplies both libraries and their Fortran
+module search paths.
+
+The same helper is available after ``add_subdirectory(external/fjschema)``.
+If you embed both libraries, add both source directories before calling
+the helper. Use a single fYAJL target for both readers.
+
+The CMake installation includes the adapter source. The helper compiles
+it once in your project as a static library with its own module directory.
+Several executables can link to this target.
+
+.. _fpm-parameter-list:
+
+Fortran Package Manager
+~~~~~~~~~~~~~~~~~~~~~~~
+
+With fpm 0.13, use a local checkout or unpacked source archive of
+fJSchema. A Git dependency cannot select a package in a subdirectory
+of the repository. Keep the source tree intact and point your application's
+``fpm.toml`` at the nested package.
+
+.. code-block:: toml
+
+   [dependencies]
+   fjschema-parameter-list = { path = "external/fjschema/adapters/parameter-list" }
+
+This single dependency supplies the adapter, fJSchema from the same
+source tree and ParameterList v1.0.0 from GitHub.
 
 .. _parameter-list:
 

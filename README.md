@@ -24,8 +24,6 @@ list, without converting it to JSON.
 - [How to write an adapter](https://nncarlson.github.io/fjschema/adapters.html) — validate application data in place.
 - [Application data view reference](https://nncarlson.github.io/fjschema/application_data_views.html) — types and binding contracts for adapter authors.
 
-See the [HTML build instructions](https://nncarlson.github.io/fjschema/installation_guide.html#optional-builds) to read the guides as a local website.
-
 ## Scope
 
 fJSchema implements a subset of JSON Schema Draft 2020-12. It supports
@@ -75,8 +73,8 @@ in the schema.
 
 ## Build from source
 
-Use a Fortran 2018 compiler (GCC 15 or newer for GNU Fortran), its companion
-C compiler and a POSIX system. Install the PCRE2 8-bit development library with
+Use a Fortran 2018 compiler and companion C compiler on a POSIX system.
+Install the PCRE2 8-bit development library with
 Unicode support. CMake and fpm can obtain the [fYAJL](https://github.com/nncarlson/fyajl)
 JSON parser automatically.
 
