@@ -7,9 +7,12 @@ module. It assumes familiarity with Fortran and JSON. The
 an application. The :doc:`schema_reference` defines the supported subset
 of JSON Schema Draft 2020-12 and its implementation limits.
 
-Part II describes the core interface for reading JSON, compiling schemas
-and validating instances. Part III describes the advanced facilities for
-supplying collections of schemas and controlling reference resolution.
+Part I introduces the principal types and illustrates the basic validation
+workflow with a complete example. Part II describes the core interface
+for reading JSON, compiling schemas and validating instances. Part III
+describes the advanced facilities for supplying collections of schemas
+and controlling reference resolution.
+
 The Examples_ provide complete programs and longer walkthroughs. The
 :doc:`command-line reference <cli>` describes the accompanying utility.
 
@@ -32,8 +35,8 @@ by compiling a schema. Compilation checks the schema, prepares its rules
 and resolves references. The compiled schema can then validate any number
 of instances without retaining the original schema document.
 
-Validation has three outcomes: the instance is valid, the instance is
-invalid, or evaluation could not finish. A
+Validation can fail to complete. If it completes, the instance is
+either invalid or valid. A
 :ref:`validation_result <manual-result>` distinguishes these outcomes
 and supplies a diagnostic message. Validation does not modify the instance
 or insert values from a schema's ``default`` keywords. An application
@@ -43,8 +46,8 @@ describe.
 Public interface
 ^^^^^^^^^^^^^^^^
 
-All names in the following table are exported by ``fjschema``. The types
-have private components; their public operations are listed below.
+All names in the following table are exported by the ``fjschema`` module.
+The types have private components. Their public operations are listed below.
 
 .. list-table::
    :header-rows: 1
@@ -78,7 +81,7 @@ have private components; their public operations are listed below.
 ``compiled_schema`` has the bindings :ref:`load <manual-load>`,
 :ref:`compile <manual-compile>`, :ref:`validate <manual-validate>` and
 :ref:`from_registry <manual-from-registry>`. ``validation_result`` has
-:ref:`valid <manual-valid>`, :ref:`failed <manual-failed>` and
+:ref:`failed <manual-failed>`, :ref:`valid <manual-valid>` and
 :ref:`message <manual-message>`. ``schema_registry`` has the overloaded
 binding :ref:`register <manual-register>`. ``json_document`` supports assignment.
 
@@ -142,10 +145,10 @@ Its file names are relative to the working directory.
        write(error_unit, '(a)') result%message('settings.json')
        error stop 1
      end if
-     print '(a)', 'Settings accepted.'
+     print '(a)', 'Settings accepted'
    end program check_settings
 
-For the supplied instance, the program prints ``Settings accepted.``.
+For the supplied instance, the program prints ``Settings accepted``.
 Setting ``dt`` to zero produces the diagnostic illustrated in
 :ref:`manual-diagnostics`.
 
@@ -185,6 +188,8 @@ Type json_document
 ^^^^^^^^^^^^^^^^^^
 
 .. code-block:: fortran
+
+   use fjschema, only: json_document, json_from_file, json_from_string
 
    type(json_document) :: document
 
@@ -355,6 +360,8 @@ Type compiled_schema
 
 .. code-block:: fortran
 
+   use fjschema, only: compiled_schema
+
    type(compiled_schema) :: schema
 
 A compiled schema owns its validation rules. A newly declared object is
@@ -517,12 +524,12 @@ pointers to the instance after return. Each call replaces ``result`` with
 an independent result. Other result objects from earlier calls remain
 usable, including after the schema or instance has been replaced.
 
-The generic also accepts ``class(instance_view), intent(in)`` for
-``value``, where ``instance_view`` is exported by ``fjschema_instance``.
-Use the :doc:`parameter_list_adapter` to validate an existing parameter
-list. For other data structures, see :doc:`adapters`. The
-:doc:`application_data_views` specifies the contracts for views
-and iterators.
+An application can also validate its own data structures directly,
+without converting them to JSON. For this purpose, the generic accepts
+``class(instance_view), intent(in)`` for ``value``, where ``instance_view``
+is exported by the ``fjschema_instance`` module. See :doc:`adapters` and
+the :doc:`application_data_views`. The supplied :doc:`parameter_list_adapter`
+is one example.
 
 4. Validation results and diagnostics
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -534,53 +541,41 @@ Type validation_result
 
 .. code-block:: fortran
 
+   use fjschema, only: validation_result
+
    type(validation_result) :: result
 
 The result owns the outcome and diagnostics of one validation call.
-Its public bindings are ``valid``, ``failed`` and ``message``. Its
+Its public bindings are ``failed``, ``valid`` and ``message``. Its
 components, including individual diagnostic records, are private.
 
-The following table applies after a call to ``validate``.
+After a call to ``validate``, check ``failed()`` first. If it returns false,
+use ``valid()`` to determine whether the instance satisfies the schema.
 
 .. list-table::
    :header-rows: 1
 
    * - Outcome
-     - ``valid()``
      - ``failed()``
+     - ``valid()``
      - ``message()``
-   * - Valid
+   * - Evaluation failed
      - True
      - False
-     - Empty string
+     - Explanation of the failure
    * - Invalid
      - False
      - False
      - Schema violation and locations
-   * - Evaluation failed
+   * - Valid
      - False
      - True
-     - Explanation of the failure
+     - Empty string
 
 A newly declared result does not represent a completed validation.
 Assigning a result to another result object copies its state and
 diagnostics independently. Reusing one result object does not change
 earlier copies.
-
-.. _manual-valid:
-
-Binding valid
-^^^^^^^^^^^^^
-
-.. method-doc::
-
-   result%valid()
-
-   Return a default logical that is true if the completed validation
-   accepted the instance.
-
-False means either an invalid instance or an evaluation failure.
-Use ``failed`` to distinguish them.
 
 .. _manual-failed:
 
@@ -598,6 +593,21 @@ An ordinary schema violation returns false. Evaluation failures include
 an uncompiled schema, an empty or unusable instance, a schema cycle at
 the same instance location, or a regular expression matching limit.
 The :doc:`schema_reference` describes feature-specific runtime conditions.
+
+.. _manual-valid:
+
+Binding valid
+^^^^^^^^^^^^^
+
+.. method-doc::
+
+   result%valid()
+
+   Return a default logical that is true if the completed validation
+   accepted the instance.
+
+False means either an invalid instance or an evaluation failure.
+Use ``failed`` to distinguish them.
 
 .. _manual-message:
 
@@ -662,9 +672,9 @@ relevant schema location, which may be in another document. Some runtime
 failures have no schema or instance location. The schema reference
 describes reporting for composition and individual keywords.
 
-The reporting interface supplies text through ``message``; it does not
-expose the private diagnostic records. Applications should use ``valid``
-and ``failed`` for control flow rather than interpreting message wording.
+The reporting interface supplies text through ``message``. The diagnostic
+records are private. Use ``failed`` and ``valid`` for control flow. The
+wording of a message may change.
 
 Part III: Advanced interface
 ----------------------------
@@ -829,6 +839,8 @@ Type schema_registry
 ^^^^^^^^^^^^^^^^^^^^
 
 .. code-block:: fortran
+
+   use fjschema, only: schema_registry
 
    type(schema_registry) :: registry
 
