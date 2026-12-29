@@ -294,7 +294,7 @@ contains
       if (.not.present(directory)) cycle
       call local_file(uri, directory, file)
       if (.not.allocated(file)) cycle
-      call read_file(file, document, errmsg)
+      call read_file(file, document, errmsg, options=0)
       if (allocated(errmsg)) return
       call add_document(builder, document, file, uri, root, errmsg)
       if (allocated(errmsg)) return

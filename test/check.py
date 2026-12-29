@@ -489,6 +489,31 @@ with tempfile.TemporaryDirectory() as directory:
     check('{"$defs":{"x":{"$id":"x","$anchor":"local"}},"$ref":"#local"}',
           "1", 2, "reference/unresolved", "/$ref")
 
+    # Each extension is opt-in and applies to every instance in the invocation.
+    extensions = {
+        "--allow-comments": "/* start */ 1 // end",
+        "--allow-bang-comments": "1 ! end",
+        "--allow-trailing-commas": "[1,]",
+        "--allow-leading-decimal-point": "-.5",
+    }
+    for flag, text in extensions.items():
+        check("true", text, 2, "read/json")
+        check("true", text, 0, options=[flag])
+        check("true", text, 2, "read/json", options=[f for f in extensions if f != flag])
+    schema_file.write_text('{"const":[0.5]}')
+    input_file.write_text("[.5,] // first")
+    second = Path(directory) / "second.json"
+    second.write_text("[.5,] ! second")
+    run = subprocess.run([sys.argv[1], *extensions, "--", schema_file, input_file, second],
+                         capture_output=True, text=True, timeout=10)
+    assert run.returncode == 0, run.stderr
+
+    # Root and registered schemas remain strict even with extensions enabled.
+    check("/* schema */ true", "1", 2, "read/json", options=extensions)
+    commented = Path(directory) / "commented.json"
+    commented.write_text("/* schema */ true")
+    check("true", "1", 2, options=[*extensions, "--register", "urn:extra", commented])
+
     # Only regular files below the explicitly selected directory are eligible.
     allowed = Path(directory) / "local schemas"
     allowed.mkdir()
@@ -501,6 +526,8 @@ with tempfile.TemporaryDirectory() as directory:
     check(external, "true", 1, options=opts)
     check('{"$id":"https://example.org/base","$ref":"local%20schemas/x%20%231.json#num"}',
           "1", 2, "reference/unresolved", "/$ref", options=opts)
+    (allowed / "commented.json").write_text("/* schema */ true")
+    check('{"$ref":"local%20schemas/commented.json"}', "1", 2, options=[*opts, *extensions])
     outside = Path(directory) / "outside.json"
     outside.write_text("true")
     (allowed / "link.json").symlink_to(outside)

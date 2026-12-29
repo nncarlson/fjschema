@@ -62,6 +62,9 @@ have private components; their public operations are listed below.
    * - ``json_from_string``
      - Read a document from a character string.
      - :ref:`manual-read-string`
+   * - ``JSON_ALLOW_*`` flags
+     - Enable selected JSON syntax extensions.
+     - :ref:`manual-reader-options`
    * - ``compiled_schema``
      - Compile rules and validate instances.
      - :ref:`manual-compiled-schema`
@@ -220,6 +223,52 @@ An integer outside the signed 64-bit range or a real that overflows
 causes a read error. Rounding during conversion to real can affect
 :ref:`numeric comparisons <numeric-comparisons>`.
 
+.. _manual-reader-options:
+
+Reader options
+^^^^^^^^^^^^^^
+
+Both readers require strict JSON syntax by default. To accept extensions
+in hand-edited input, pass one of the following integer constants from
+``fjschema`` as ``options``, or combine flags with ``ior`` or ``iany``.
+
+``JSON_ALLOW_COMMENTS``
+   Allow ``//`` line comments and non-nested ``/* ... */`` block comments.
+
+``JSON_ALLOW_BANG_COMMENTS``
+   Allow ``!`` line comments.
+
+``JSON_ALLOW_TRAILING_COMMAS``
+   Allow a single final comma in a nonempty array or object.
+
+``JSON_ALLOW_LEADING_DECIMAL_POINT``
+   Allow numbers such as ``.5``, ``-.5`` and ``.5e-3``.
+
+For example, to accept C-style comments and trailing commas in a file,
+use the following declarations and call.
+
+.. code-block:: fortran
+
+   use fjschema, only: json_document, json_from_file, &
+       JSON_ALLOW_COMMENTS, JSON_ALLOW_TRAILING_COMMAS
+   integer, parameter :: flags = ior(JSON_ALLOW_COMMENTS, JSON_ALLOW_TRAILING_COMMAS)
+   type(json_document) :: input
+   character(:), allocatable :: errmsg
+
+   call json_from_file('settings.json', input, errmsg, options=flags)
+   if (allocated(errmsg)) error stop errmsg
+
+Options apply only to the current call. Omitting ``options`` or passing
+zero disables all extensions. Unsupported bits produce a read error.
+Both readers always validate UTF-8 in strings, reject duplicate object
+keys and require exactly one complete JSON value. Enabled comments may
+appear wherever whitespace is allowed.
+
+Schema files read by the compiler and schema text passed to
+``registry%register`` use strict JSON syntax. To use extensions in a
+schema, read it explicitly and pass the resulting ``json_document`` to
+``schema%compile`` or ``registry%register``.
+
 .. _manual-read-file:
 
 Procedure json_from_file
@@ -227,7 +276,7 @@ Procedure json_from_file
 
 .. method-doc::
 
-   call json_from_file(filename, document, errmsg)
+   call json_from_file(filename, document, errmsg [,options])
 
    Read one complete JSON value from a file into a document.
 
@@ -247,11 +296,9 @@ Procedure json_from_file
    * - ``errmsg``
      - ``character(:), allocatable, intent(out)``
      - Unallocated on success; explanation on failure.
-
-The reader accepts JSON with ``//`` line comments and ``/* ... */`` block
-comments. It rejects duplicate object keys, trailing commas and additional
-values after the first complete document. Whitespace and comments may
-follow the value. Strings are decoded and UTF-8 is validated.
+   * - ``options``
+     - ``integer, optional, intent(in)``
+     - :ref:`Syntax extension flags <manual-reader-options>`. Default: zero.
 
 The file is opened for reading and closed before return. Failure to open
 or read it, invalid JSON and duplicate keys produce an allocated
@@ -264,7 +311,7 @@ Procedure json_from_string
 
 .. method-doc::
 
-   call json_from_string(text, document, errmsg)
+   call json_from_string(text, document, errmsg [,options])
 
    Read one complete JSON value from a character string into a document.
 
@@ -284,11 +331,9 @@ Procedure json_from_string
    * - ``errmsg``
      - ``character(:), allocatable, intent(out)``
      - Unallocated on success; explanation on failure.
-
-The string reader accepts strict JSON syntax. Unlike ``json_from_file``,
-it does not accept comments. It rejects duplicate object keys, trailing
-commas and additional non-whitespace text after the value. Strings are
-decoded and UTF-8 is validated.
+   * - ``options``
+     - ``integer, optional, intent(in)``
+     - :ref:`Syntax extension flags <manual-reader-options>`. Default: zero.
 
 The caller may modify or release ``text`` after the call returns. Invalid
 JSON or duplicate keys produce an allocated ``errmsg`` and an empty
@@ -363,8 +408,8 @@ Binding load
      - Directory permitting lookup of additional schema files.
        Omission disables that lookup.
 
-The root is read using ``json_from_file``, including its support for
-comments. The file must be a regular file whose canonical location can be
+The root and any referenced files must use strict JSON syntax.
+The root must be a regular file whose canonical location can be
 determined. Its absolute file URI supplies the initial retrieval URI;
 ``filename`` labels its diagnostics. An ``$id`` in the schema may establish
 a different base for references.
@@ -830,9 +875,8 @@ Binding register
      - Unallocated on success; explanation on failure.
 
 Exactly one of ``text`` and ``document`` is supplied, according to the
-overload. The text overload reads using ``json_from_string`` and therefore
-does not accept comments. The document overload uses the already parsed
-value, regardless of which reader constructed it.
+overload. The text overload requires strict JSON syntax. The document
+overload uses the already parsed value, regardless of the reader options.
 
 ``uri`` is a fragment-free retrieval URI reference. Relative names are
 resolved against ``memory:/``; for example, ``models/run.json`` denotes

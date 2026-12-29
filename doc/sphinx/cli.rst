@@ -13,16 +13,33 @@ Description
 
 ``fjschema`` validates JSON files against the subset of JSON Schema
 Draft 2020-12 supported by fJSchema. It compiles SCHEMA once and checks
-each INPUT in order, stopping at the first failure. The reader accepts
-comments and rejects duplicate object keys. Diagnostics go to standard
-error.
+each INPUT in order, stopping at the first failure. All schema files
+require strict JSON syntax. Input files use strict JSON by default.
+The reader rejects duplicate object keys. Diagnostics go to standard error.
 
 The command resolves references offline. Relative references use the
 nearest enclosing ``$id`` or, by default, the location of the referring
-document. Omit both options when the root document contains all targets.
+document. Omit ``--schema-dir`` and ``--register`` when the root document
+contains all targets.
 
 Options
 -------
+
+The following syntax extensions can be combined and apply to every INPUT.
+
+``--allow-comments``
+   Accept ``//`` line comments and non-nested ``/* ... */`` block comments.
+
+``--allow-bang-comments``
+   Accept ``!`` line comments.
+
+``--allow-trailing-commas``
+   Accept one final comma in a nonempty array or object.
+
+``--allow-leading-decimal-point``
+   Accept numbers such as ``.5``, ``-.5`` and ``.5e-3``.
+
+The following options control schema lookup.
 
 ``--schema-dir DIR``
    Allow the validator to read additional schema files under DIR. The
@@ -75,6 +92,16 @@ the supplied meta-schema.
 .. code-block:: sh
 
    fjschema fjschema-meta-schema.json example/run.schema.json
+
+Allow extensions in hand-edited input
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+To accept ``//`` comments and trailing commas in both input files, run
+
+.. code-block:: sh
+
+   fjschema --allow-comments --allow-trailing-commas \
+     settings.schema.json first.json second.json
 
 Local files with ``--schema-dir``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

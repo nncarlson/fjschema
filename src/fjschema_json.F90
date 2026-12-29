@@ -109,7 +109,7 @@
 module fjschema_json
 
   use, intrinsic :: iso_fortran_env, only: int64, real64
-  use fyajl_parser_type, only: fyajl_parser, fyajl_callbacks, FYAJL_ALLOW_COMMENTS, FYAJL_STATUS_OK
+  use fyajl_parser_type, only: fyajl_parser, fyajl_callbacks, FYAJL_STATUS_OK
   implicit none
   private
 
@@ -725,10 +725,11 @@ contains
   end subroutine clone_json
 
   ! Read one JSON document. Leave errmsg unallocated on success.
-  subroutine json_from_file (filename, value, errmsg)
+  subroutine json_from_file (filename, value, errmsg, options)
     character(*), intent(in) :: filename
     class(json_value), allocatable, intent(out) :: value
     character(:), allocatable, intent(out) :: errmsg
+    integer, intent(in) :: options
 
     character(512) :: msg
     character(:), allocatable :: detail
@@ -740,21 +741,21 @@ contains
       errmsg = 'Unable to open "'//trim(filename)//'": '//trim(msg)
       return
     end if
-    call json_from_stream (unit, value, stat, detail)
+    call json_from_stream (unit, value, stat, detail, options=options)
     close (unit)
     if (stat /= 0) errmsg = 'Error reading JSON from "'//trim(filename)//'": '//detail
   end subroutine json_from_file
 
-  subroutine json_from_stream (unit, value, stat, errmsg, bufsize)
+  subroutine json_from_stream (unit, value, stat, errmsg, bufsize, options)
     integer, intent(in) :: unit
     class(json_value), allocatable, intent(out) :: value
     integer, intent(out) :: stat
     character(:), allocatable, intent(out) :: errmsg
-    integer, intent(in), optional :: bufsize
+    integer, intent(in), optional :: bufsize, options
 
     type(json_builder), target :: builder
     type(fyajl_parser) :: parser
-    integer :: parse_stat
+    integer :: parse_stat, flags
 
     ! Keep the optional argument for existing callers. fYAJL sizes its own buffer.
     if (present(bufsize)) then
@@ -765,7 +766,9 @@ contains
       end if
     end if
 
-    call parser%init (builder, FYAJL_ALLOW_COMMENTS, parse_stat)
+    flags = 0
+    if (present(options)) flags = options
+    call parser%init (builder, flags, parse_stat)
     if (parse_stat == FYAJL_STATUS_OK) call parser%parse_unit (unit, parse_stat)
     if (parse_stat == FYAJL_STATUS_OK) then
       stat = 0
@@ -776,18 +779,19 @@ contains
     end if
   end subroutine json_from_stream
 
-  subroutine json_from_string (string, value, stat, errmsg)
+  subroutine json_from_string (string, value, stat, errmsg, options)
     character(*), intent(in) :: string
     class(json_value), allocatable, intent(out) :: value
     integer, intent(out) :: stat
     character(:), allocatable, intent(out) :: errmsg
+    integer, intent(in) :: options
 
     type(json_builder), target :: builder
     type(fyajl_parser) :: parser
     integer :: parse_stat
 
-    call parser%init (builder)
-    call parser%parse_string (string, parse_stat)
+    call parser%init (builder, options, parse_stat)
+    if (parse_stat == FYAJL_STATUS_OK) call parser%parse_string (string, parse_stat)
     if (parse_stat == FYAJL_STATUS_OK) then
       stat = 0
       call move_alloc (builder%result, value)

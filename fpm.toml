@@ -36,3 +36,8 @@ main = "registry.F90"
 name = "vector"
 source-dir = "test"
 main = "fjschema_vector_adapter.F90"
+
+[[test]]
+name = "reader"
+source-dir = "test"
+main = "reader.F90"

@@ -5,6 +5,10 @@
 ! any instance data or changing the compiled rules.
 module fjschema
 
+  use fyajl_parser_type, only: JSON_ALLOW_COMMENTS => FYAJL_ALLOW_COMMENTS, &
+      JSON_ALLOW_BANG_COMMENTS => FYAJL_ALLOW_BANG_COMMENTS, &
+      JSON_ALLOW_TRAILING_COMMAS => FYAJL_ALLOW_TRAILING_COMMAS, &
+      JSON_ALLOW_LEADING_DECIMAL_POINT => FYAJL_ALLOW_LEADING_DECIMAL_POINT
   use fjschema_pattern, only: compiled_pattern
   use fjschema_json, only: json_value
   use fjschema_instance, only: instance_view, number
@@ -14,6 +18,8 @@ module fjschema
   private
 
   public :: json_document, json_from_file, json_from_string
+  public :: JSON_ALLOW_COMMENTS, JSON_ALLOW_BANG_COMMENTS
+  public :: JSON_ALLOW_TRAILING_COMMAS, JSON_ALLOW_LEADING_DECIMAL_POINT
   public :: schema_registry, compiled_schema, validation_result
 
   character(7), parameter :: names(*) = [character(7) :: 'array','boolean','integer','null','number','object','string']
@@ -382,27 +388,49 @@ contains
   end subroutine assign_document
 
 
-  subroutine json_from_file(filename, document, errmsg)
+  ! Only syntax extensions are selectable. Always read a complete document
+  ! and validate UTF-8, regardless of other options supported by fYAJL.
+  subroutine reader_options(options, flags, errmsg)
+    integer, optional, intent(in) :: options
+    integer, intent(out) :: flags
+    character(:), allocatable, intent(out) :: errmsg
+    integer, parameter :: supported = iany([JSON_ALLOW_COMMENTS, JSON_ALLOW_BANG_COMMENTS, &
+        JSON_ALLOW_TRAILING_COMMAS, JSON_ALLOW_LEADING_DECIMAL_POINT])
+
+    flags = 0
+    if (present(options)) flags = options
+    if (iand(flags, not(supported)) /= 0) errmsg = 'Unsupported JSON reader option bits'
+  end subroutine reader_options
+
+
+  subroutine json_from_file(filename, document, errmsg, options)
     use fjschema_json, only: read_file => json_from_file
     character(*), intent(in) :: filename
     type(json_document), intent(out) :: document
     character(:), allocatable, intent(out) :: errmsg
+    integer, optional, intent(in) :: options
+    integer :: flags
 
+    call reader_options(options, flags, errmsg)
+    if (allocated(errmsg)) return
     allocate(document%data)
-    call read_file(filename, document%data%root, errmsg)
+    call read_file(filename, document%data%root, errmsg, flags)
     if (allocated(errmsg)) call release_document(document)
   end subroutine json_from_file
 
 
-  subroutine json_from_string(text, document, errmsg)
+  subroutine json_from_string(text, document, errmsg, options)
     use fjschema_json, only: read_string => json_from_string
     character(*), intent(in) :: text
     type(json_document), intent(out) :: document
     character(:), allocatable, intent(out) :: errmsg
-    integer :: stat
+    integer, optional, intent(in) :: options
+    integer :: flags, stat
 
+    call reader_options(options, flags, errmsg)
+    if (allocated(errmsg)) return
     allocate(document%data)
-    call read_string(text, document%data%root, stat, errmsg)
+    call read_string(text, document%data%root, stat, errmsg, flags)
     if (stat /= 0) call release_document(document)
   end subroutine json_from_string
 
