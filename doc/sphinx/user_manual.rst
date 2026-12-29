@@ -80,8 +80,14 @@ have private components; their public operations are listed below.
 :ref:`from_registry <manual-from-registry>`. ``validation_result`` has
 :ref:`valid <manual-valid>`, :ref:`failed <manual-failed>` and
 :ref:`message <manual-message>`. ``schema_registry`` has the overloaded
-binding :ref:`register <manual-register>`.
-``json_document`` supports assignment but exposes no value-access bindings.
+binding :ref:`register <manual-register>`. ``json_document`` supports assignment.
+
+A ``json_document`` is an opaque container used for validation. It provides
+no means of extracting individual values. An application reads its settings
+into its own data structures using its usual input procedures. Alternatively,
+it can validate those data structures directly through an
+:doc:`adapter <adapters>`, such as the one supplied for
+:doc:`ParameterList <parameter_list_adapter>`.
 
 A complete example
 ^^^^^^^^^^^^^^^^^^

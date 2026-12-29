@@ -19,10 +19,10 @@ list, without converting it to JSON.
 - [Examples](example/) — three Fortran programs with a walkthrough.
 - [User manual](https://nncarlson.github.io/fjschema/user_manual.html) — the library interface and diagnostics.
 - [Schema reference](https://nncarlson.github.io/fjschema/schema_reference.html) — supported keywords and implementation limits.
+- [Command-line reference](https://nncarlson.github.io/fjschema/cli.html) — check files with the accompanying `fjschema` utility.
 - [ParameterList adapter](https://nncarlson.github.io/fjschema/parameter_list_adapter.html) — validate an existing parameter list.
 - [How to write an adapter](https://nncarlson.github.io/fjschema/adapters.html) — validate application data in place.
 - [Application data view reference](https://nncarlson.github.io/fjschema/application_data_views.html) — types and binding contracts for adapter authors.
-- [Command-line reference](https://nncarlson.github.io/fjschema/cli.html) — check files with the accompanying `fjschema` utility.
 
 See the [HTML build instructions](https://nncarlson.github.io/fjschema/installation_guide.html#optional-builds) to read the guides as a local website.
 
