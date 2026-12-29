@@ -6,6 +6,50 @@ can be an object or a boolean. The empty object and ``true`` accept any
 JSON value. The schema ``false`` rejects every value. All rules in an
 object must hold for the instance to pass.
 
+Differences from Draft 2020-12
+------------------------------
+
+The table lists the keywords fJSchema omits from each vocabulary in the
+`official Draft 2020-12 meta-schema`_. Compilation stops at the first
+schema error. Any unrecognized keyword, including an extension keyword,
+is an error.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Vocabulary
+     - Unsupported keywords
+   * - Core
+     - ``$dynamicAnchor``, ``$dynamicRef``, ``$vocabulary``
+   * - Applicator
+     - ``patternProperties``
+   * - Unevaluated
+     - ``unevaluatedProperties``, ``unevaluatedItems``
+   * - Validation
+     - None
+   * - Metadata
+     - None
+   * - Format annotation
+     - ``format``
+   * - Content
+     - ``contentEncoding``, ``contentMediaType``, ``contentSchema``
+
+The deprecated keywords ``definitions``, ``dependencies``, ``$recursiveAnchor``
+and ``$recursiveRef`` are also unsupported.
+
+Other limitations apply even when a schema uses only supported keywords.
+
+* ``multipleOf`` requires a positive integer-valued divisor.
+* The JSON readers store numbers as signed 64-bit integers or
+  double-precision reals. Rounding can affect
+  :ref:`numeric comparisons <numeric-comparisons>`.
+* ``pattern`` uses PCRE2 syntax, which differs from ECMAScript in some
+  respects. See `String patterns`_.
+* Reference resolution is offline. URI normalization is limited.
+  See `Offline resources`_.
+* The evaluator does not collect annotations.
+
 Dialect and metadata
 --------------------
 
@@ -30,9 +74,8 @@ compiler checks the form of metadata and comments, then discards them.
 +--------------------------------------+--------------------------------------+
 
 These keywords do not affect validation. The evaluator never inserts defaults
-or enforces access restrictions. Keywords outside the supported subset, including extensions,
-produce an unsupported diagnostic. Schema checking stops at the first error. This is a
-strict subset without annotation collection or general meta-schema checking.
+or enforces access restrictions. The compiler checks schemas directly as
+described in :ref:`check-schema`.
 
 Validation keywords
 -------------------
