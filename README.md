@@ -1,4 +1,6 @@
 [![CI](https://github.com/nncarlson/fjschema/actions/workflows/ci.yml/badge.svg)](https://github.com/nncarlson/fjschema/actions/workflows/ci.yml)
+[![Docs on GitHub Pages](https://img.shields.io/badge/docs-GitHub%20Pages-0069a8)](https://nncarlson.github.io/fjschema/)
+[![Latest release](https://img.shields.io/github/v/release/nncarlson/fjschema)](https://github.com/nncarlson/fjschema/releases/latest)
 
 # fJSchema
 
@@ -13,14 +15,16 @@ list, without converting it to JSON.
 
 ## Documentation
 
-- [Installation guide](doc/sphinx/installation_guide.rst) — prerequisites, CMake and fpm, including embedded builds.
-- [Examples](example/README.md) — three Fortran programs with a walkthrough.
-- [User manual](doc/sphinx/user_manual.rst) — the library interface and diagnostics.
-- [Schema reference](doc/sphinx/schema_reference.rst) — supported keywords and implementation limits.
-- [How to write an adapter](doc/sphinx/adapters.rst) — validate application data in place.
-- [Command-line reference](doc/sphinx/cli.rst) — check files with the accompanying `fjschema` utility.
+- [Installation guide](https://nncarlson.github.io/fjschema/installation_guide.html) — prerequisites, CMake and fpm, including embedded builds.
+- [Examples](example/) — three Fortran programs with a walkthrough.
+- [User manual](https://nncarlson.github.io/fjschema/user_manual.html) — the library interface and diagnostics.
+- [Schema reference](https://nncarlson.github.io/fjschema/schema_reference.html) — supported keywords and implementation limits.
+- [ParameterList adapter](https://nncarlson.github.io/fjschema/parameter_list_adapter.html) — validate an existing parameter list.
+- [How to write an adapter](https://nncarlson.github.io/fjschema/adapters.html) — validate application data in place.
+- [Application data view reference](https://nncarlson.github.io/fjschema/application_data_views.html) — types and binding contracts for adapter authors.
+- [Command-line reference](https://nncarlson.github.io/fjschema/cli.html) — check files with the accompanying `fjschema` utility.
 
-See the [HTML build instructions](doc/README.md) to read the guides as a local website.
+See the [HTML build instructions](https://nncarlson.github.io/fjschema/installation_guide.html#optional-builds) to read the guides as a local website.
 
 ## Scope
 
@@ -86,7 +90,7 @@ build/example/validate_file
 ```
 
 For a Fortran application, link the CMake target `fJSchema::fjschema`
-or declare `fjschema` as an fpm dependency. The [installation guide](doc/sphinx/installation_guide.rst)
+or declare `fjschema` as an fpm dependency. The [installation guide](https://nncarlson.github.io/fjschema/installation_guide.html)
 covers both approaches.
 
 ## Support and license
