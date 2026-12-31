@@ -7,3 +7,9 @@ fjschema = { path = "../.." }
 name = "consumer"
 source-dir = "app"
 main = "main.F90"
+
+[features]
+compiler.lfortran.flags = "--std=f23 --no-implicit-arg-casting"
+
+[profiles]
+default = ["compiler"]

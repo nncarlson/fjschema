@@ -16,7 +16,7 @@ POSIX ``realpath`` and ``stat``. CMake builds require CMake 3.21 or newer.
 The fpm build has been tested with fpm 0.13.0.
 
 fJSchema has been tested with GNU Fortran 15 and 16, NAG Fortran 7.2,
-Intel oneAPI ifx 2026, and LLVM Flang 21–23.
+Intel oneAPI ifx 2026, LLVM Flang 21–23, and LFortran 0.71.
 
 Standalone CMake builds require Python 3 for the command-line tests.
 Embedded builds require Python only when testing is enabled.
@@ -345,6 +345,18 @@ The fJSchema manifest declares fYAJL at Git tag ``v2.1.1``. The fpm build
 fetches this dependency automatically, even when fJSchema itself is a
 local path dependency. The manifest also selects the PCRE2 link option
 for each of the compilers listed above.
+
+fpm 0.13.0 uses the application's compiler flags when building dependencies.
+For LFortran, add these settings to your application's ``fpm.toml``.
+If you already have a default profile, append ``"compiler"`` to its feature list.
+
+.. code-block:: toml
+
+   [features]
+   compiler.lfortran.flags = "--std=f23 --no-implicit-arg-casting"
+
+   [profiles]
+   default = ["compiler"]
 
 Build and test fJSchema
 ~~~~~~~~~~~~~~~~~~~~~~~

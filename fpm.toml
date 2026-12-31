@@ -6,6 +6,10 @@ description = "Fortran validation library for a subset of JSON Schema Draft 2020
 [install]
 library = true
 
+# Request preprocessing even when fJSchema is a dependency.
+[preprocess.cpp]
+suffixes = ["F90"]
+
 [dependencies]
 fyajl = { git = "https://github.com/nncarlson/fyajl.git", tag = "v2.1.1" }
 
@@ -14,10 +18,12 @@ fyajl = { git = "https://github.com/nncarlson/fyajl.git", tag = "v2.1.1" }
 # Only one build table can be active, so each variant sets auto-tests.
 pcre2.gfortran.build = { auto-tests = false, link = ["pcre2-8"] }
 pcre2.ifx.build = { auto-tests = false, link = ["pcre2-8"] }
+pcre2.lfortran.build = { auto-tests = false, link = ["pcre2-8"] }
 pcre2.flang.build = { auto-tests = false, link = ["pcre2-8"] }
 pcre2.nagfor.build = { auto-tests = false, link = ["-lpcre2-8"] }
 workarounds.ifx.preprocess.cpp.macros = ["INTEL_BUG20261219"]
 workarounds.flang.preprocess.cpp.macros = ["FLANG_ISSUE237012", "FLANG_BUG20261222B"]
+workarounds.lfortran.flags = "--std=f23 --no-implicit-typing --no-implicit-arg-casting --separate-compilation"
 
 [profiles]
 default = ["workarounds", "pcre2"]

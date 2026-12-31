@@ -5,6 +5,14 @@ file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" FJSCHEMA_VERSION LIMIT_COUNT 
 project(fJSchema VERSION "${FJSCHEMA_VERSION}" LANGUAGES Fortran C)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
 
+# LFortran needs separate compilation to export INTENT(OUT) reset helpers
+# from shared libraries.
+add_compile_options(
+  "$<$<COMPILE_LANG_AND_ID:Fortran,LFortran>:--std=f23;--no-implicit-typing;--no-implicit-arg-casting>"
+  "$<$<COMPILE_LANG_AND_ID:Fortran,LFortran>:--separate-compilation>"
+)
+add_link_options("$<$<LINK_LANG_AND_ID:Fortran,LFortran>:--separate-compilation>")
+
 if(PROJECT_IS_TOP_LEVEL)
   option(BUILD_SHARED_LIBS "Build shared libraries" ON)
   set(FJSCHEMA_BUILD_CLI ON)
